@@ -109,12 +109,129 @@ targets:
     platform: macOS
     sources:
       - path: AppTests
+        excludes: ["DiagnosticEventProductionTests.swift", "ThermalSessionSettingsTests.swift", "ProfileStoreTests.swift", "ProfileApplicationTests.swift", "ProfilePresentationTests.swift", "IntentStartupTests.swift"]
       - path: App/MenuBar/StatusPanel.swift
       - path: App/Popover/PopoverLayout.swift
       - path: App/DesignSystem/PopoverMetrics.swift
+      - path: App/Fans/FanControlCoordinator.swift
+      - path: App/Helper/FanHelperClientProviding.swift
+      - path: App/Helper/HelperManager.swift
+      - path: App/Shared/MockFanHelperClient.swift
+      - path: App/Shared/Tick.swift
+      - path: App/Shared/Routing.swift
+      - path: App/Profiles/ProfileModels.swift
+      - path: App/Shared/Display+Strings.swift
+      - path: App/Shared/SettingsModels.swift
+      - path: App/MainWindow/MainWindowModel.swift
+      - path: App/DesignSystem/ThermikTokens.swift
+      - path: App/Runtime/RuntimeSupport.swift
+      - path: App/Runtime/SamplingCoordinator.swift
+      - path: App/Runtime/URLRouter.swift
+      - path: App/Stores/TemperatureHistoryService.swift
+      - path: App/Stores/ThermalSessionStore.swift
+      - path: App/Stores/ThermalSessionLocation.swift
+      - path: App/Stores/PerformanceStore.swift
+      - path: App/Stores/PersistentHistoryQueryCache.swift
+      - path: App/Stores/HistoryStore.swift
+      - path: App/Stores/TemperatureHistorySettings.swift
+      - path: App/Logging/DiagnosticEventService.swift
+      - path: App/Stores/DiagnosticEventLocation.swift
+      - path: App/MainWindow/Shared/HistoryChartPresentation.swift
+      - path: App/MainWindow/Shared/HistoryExportController.swift
+      - path: App/MainWindow/Sessions/SessionTimelineChart.swift
+      - path: App/MainWindow/Sessions/SessionComparisonPresentation.swift
+      - path: App/MainWindow/Sessions/SessionExport.swift
+    dependencies:
+      - package: ThermikCore
+        products: [ThermikCore, ThermikSMC, ThermikHelperShared]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.thermik.ThermikTests
+        GENERATE_INFOPLIST_FILE: YES
+
+  ThermikProfileTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: AppTests/ProfileStoreTests.swift
+      - path: AppTests/ProfileApplicationTests.swift
+      - path: AppTests/ProfilePresentationTests.swift
+      - path: App/Profiles/ProfileModels.swift
+      - path: App/Profiles/ProfileStore.swift
+      - path: App/Profiles/ProfileValidation.swift
+      - path: App/Profiles/ProfileApplicator.swift
+      - path: App/Profiles/ProfilesSettingsTab.swift
+      - path: App/Stores/SettingsStore.swift
+      - path: App/Stores/SensorStore.swift
+      - path: App/Stores/FanStore.swift
+      - path: App/Stores/SystemStore.swift
+      - path: App/Stores/EventLogStore.swift
+      - path: App/Stores/TemperatureHistorySettings.swift
+      - path: App/Stores/DiagnosticEventLocation.swift
+      - path: App/Logging/DiagnosticEventService.swift
+      - path: App/Fans/FanControlCoordinator.swift
+      - path: App/Helper/FanHelperClientProviding.swift
+      - path: App/Helper/HelperManager.swift
+      - path: App/Shared/MockFanHelperClient.swift
+      - path: App/Shared/SettingsModels.swift
+      - path: App/Shared/Tick.swift
+      - path: App/Shared/Routing.swift
+      - path: App/Shared/Display+Strings.swift
+      - path: App/Runtime/HotKeys.swift
+      - path: App/Runtime/RuntimeSupport.swift
+      - path: App/Runtime/Intents.swift
+      - path: App/Runtime/URLRouter.swift
+      - path: App/DesignSystem/ThermikTokens.swift
+      - path: App/DesignSystem/PopoverMetrics.swift
+    dependencies:
+      - package: ThermikCore
+        products: [ThermikCore, ThermikSMC, ThermikHelperShared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.thermik.ThermikProfileTests
+        GENERATE_INFOPLIST_FILE: YES
+
+  ThermikDiagnosticProductionTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: AppTests/DiagnosticEventProductionTests.swift
+      - path: AppTests/ThermalSessionSettingsTests.swift
+      - path: App/Logging/DiagnosticEventService.swift
+      - path: App/Stores/DiagnosticEventLocation.swift
+      - path: App/Stores/ThermalSessionLocation.swift
+      - path: App/Stores/DiagnosticsStore.swift
+      - path: App/Stores/EventLogStore.swift
+      - path: App/Profiles/ProfileModels.swift
+      - path: App/Stores/SettingsStore.swift
+      - path: App/Stores/TemperatureHistorySettings.swift
+      - path: App/Shared/SettingsModels.swift
+      - path: App/Shared/Tick.swift
+      - path: App/DesignSystem/ThermikTokens.swift
+      - path: App/DesignSystem/PopoverMetrics.swift
+      - path: App/Runtime/HotKeys.swift
+      - path: App/Runtime/RuntimeSupport.swift
+    dependencies:
+      - package: ThermikCore
+        products: [ThermikCore, ThermikSMC]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.thermik.ThermikDiagnosticProductionTests
+        GENERATE_INFOPLIST_FILE: YES
+
+  ThermikIntentStartupTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: App
+        excludes: ["main.swift", "Info.plist", "Resources/L10n/**", "Alerts/NotificationService.swift"]
+      - path: AppTests/IntentStartupTests.swift
+    dependencies:
+      - package: ThermikCore
+        products: [ThermikCore, ThermikSMC, ThermikHelperShared, ThermikUpdates]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.thermik.ThermikIntentStartupTests
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:
@@ -124,7 +241,7 @@ schemes:
         Thermik: all
         ThermikHelper: all
     test:
-      targets: [ThermikTests]
+      targets: [ThermikTests, ThermikProfileTests, ThermikDiagnosticProductionTests, ThermikIntentStartupTests]
     run:
       config: Debug
       commandLineArguments:

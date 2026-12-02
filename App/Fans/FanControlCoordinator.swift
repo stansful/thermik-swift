@@ -73,7 +73,7 @@ enum FanCommandFailure: Equatable, Sendable {
     /// the helper's 1 Hz watchdog and the SMC read-back lag).
     static let helperHoldSeconds: TimeInterval = leaseSeconds + 2
 
-    private let helper: HelperManager
+    private let helper: any FanHelperClientProviding
     private let logger = Logger(subsystem: "app.thermik.Thermik", category: "fans")
 
     private(set) var phase: Phase = .idle
@@ -116,7 +116,7 @@ enum FanCommandFailure: Equatable, Sendable {
     /// out while the engine was stalled. Nothing is re-sent until FanStore calls `resumeAfterLeaseLoss()` (≤ 3 s).
     var onLeaseLost: () -> Void = {}
 
-    init(helper: HelperManager) { self.helper = helper }
+    init(helper: any FanHelperClientProviding) { self.helper = helper }
 
     var isOverriding: Bool { phase == .engaged }
     var isEngaging: Bool { phase == .engaging }
@@ -156,6 +156,11 @@ enum FanCommandFailure: Equatable, Sendable {
     /// FanStore read the revert reason after a lost lease and wants Thermik's targets back: the next tick re-sends.
     func resumeAfterLeaseLoss() {
         leaseDecisionUntil = nil
+    }
+
+    func prepareForMaintenance() {
+        desired = desired.mapValues { _ in .system }
+        releaseAll(reason: "helper maintenance")
     }
 
     /// Every fan back to System with one idempotent `resetAllFans()`. Optimistic: the badge clears at once (the
@@ -235,7 +240,7 @@ enum FanCommandFailure: Equatable, Sendable {
             releaseSystemOnly()
             return
         }
-        guard leaseDecisionAllowsCommands(now: now) else { return }
+        guard helper.isReady, leaseDecisionAllowsCommands(now: now) else { return }
         let changes = desiredChanges(now: now)
         guard !changes.isEmpty else { return }
         startSending(changes)

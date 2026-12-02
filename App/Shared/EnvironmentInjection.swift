@@ -19,8 +19,12 @@ extension View {
     @MainActor private func withFeatureEnvironment(_ env: AppEnvironment) -> some View {
         self.environment(env.history)
             .environment(env.fans)
+            .environment(env.profiles)
             .environment(env.alerts)
             .environment(env.diagnostics)
+            .environment(env.diagnosticEvents)
+            .environment(env.thermalSessions)
+            .environment(env.performance)
             .environment(env.router)
             .environment(env.updater)
     }

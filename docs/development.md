@@ -81,7 +81,10 @@ The bundle identifiers `app.thermik.Thermik` and `app.thermik.helper` are placeh
 `HELPER_BUILD_VERSION` in `Config/Shared.xcconfig` (currently 6) is the helper's bundle version. **Bump it
 whenever helper code changes**: when the bundled build differs from the installed one, the app reports that the
 helper needs an update and offers "Update Helper…", which reinstalls it (legacy) or re-registers it
-(SMAppService).
+(SMAppService). An update blocks new fan commands, switches to Auto and confirms release before installation. It then
+validates the reconnected helper's build, protocol and lack of residual ownership before enabling control. A failure
+leaves fan control unavailable and monitoring running, with a retry message; Thermik does not perform a privileged
+rollback or restore the previous manual mode.
 
 ### Helper scripts and flags
 
@@ -186,8 +189,77 @@ listed sensor is read while the panel, the Overview page or the Sensors page is 
 records all sensors, and while the menu bar, an enabled alert or the fan curve uses "Hottest sensor" or "All
 sensors average"; otherwise the reduced set is read. Sampling pauses while the Mac sleeps.
 
-History stays in memory only and is lost on quit: every reading for 15 minutes, then 10-second
-minimum/average/maximum buckets for 24 hours (6 hours for individual sensors that are not pinned).
+Live history keeps every reading for 15 minutes, then 10-second minimum/average/maximum buckets for 24 hours
+(6 hours for individual sensors that are not pinned). Temperature history is also persisted by default under
+`~/Library/Application Support/Thermik/TemperatureHistory`: one-minute minimum/average/maximum/count buckets
+for temperature sensors and aggregates only, batched once per minute with bounded sleep/quit flushes. The store
+is capped at exactly 100,000,000 bytes and 30 days, and background range queries feed 7-day/30-day envelope graphs,
+range statistics and asynchronous CSV/JSON export without hydrating the full store on the main actor. Demo mode
+uses a bundle-identifier-scoped `TemperatureHistory` directory below the temporary directory instead.
+
+Turning **Save temperature history on disk** off drops pending writes but retains readable saved data. **Delete
+Saved Temperature History…** requires confirmation and reports measured freed bytes. Reset Settings restores the
+switch default without deleting history files. CSV logging and diagnostic black-box recording remain off by default;
+non-temperature metrics and fan charts remain live-only outside explicitly authorized thermal sessions.
+
+Thermal sessions never start or create `ThermalSessions` storage under fresh defaults. **Start Thermal Session** is
+explicit consent; **Automatically capture thermal incidents** is a separate default-off setting. Automatic capture
+requires a newly raised alert or heavy pressure, never overlaps sessions, ends five minutes after the trigger clears,
+and has a 30-minute cooldown. Every capture has a two-hour limit. Only the already-requested temperature set is used;
+active capture may add CPU/GPU/SoC readers and up to five top processes every ten seconds without forcing 1 Hz.
+
+Session samples are appended in ten-second batches. Sleep uses an acknowledged one-second-bounded drain without ending
+capture or changing post-roll/two-hour deadlines; a timeout invalidates queued writes and requires explicit retry. Quit
+uses the existing bounded fan-first close. Two minutes of existing in-memory temperature pre-roll may be included;
+process pre-roll is unavailable. Process names remain local and their
+timelines show correlation, not causation. The production store is
+`~/Library/Application Support/Thermik/ThermalSessions`; demo storage is scoped by the isolated bundle identifier below
+the temporary directory. Retention is 30 days and at most 20,000,000 bytes, deleting oldest completed sessions first
+and preserving active data. Relaunch marks an unfinished on-disk session interrupted and never resumes it or invents
+samples. Known segment/record loss is reported to the in-memory event log and unified logging, persisted as a damage
+marker, shown as incomplete, and excluded from comparison without enabling diagnostic-event history. Write failures
+suspend session-only work until explicit retry. Resetting settings does not delete sessions.
+
+CSV export contains numeric time series; JSON contains metadata, immutable fan configuration, samples, events and
+process snapshots. Both are generated only after an explicit export action and destination choice. Comparison accepts
+only positive-duration completed sessions with the same machine/chip. Averages use recorded, time-weighted coverage;
+pre-roll is excluded, and time above threshold uses strict `>`. Temperature uses only `AggregateKind.socHottest` from
+both sessions or is unavailable. Fan RPM, pressure durations, power and usage retain unavailable channels as missing,
+never zero. Overlays align each session to its own start. Comparisons are indicative because workload and ambient
+conditions differ; they neither change curves automatically nor produce tuning or causal recommendations.
+
+**Settings › Profiles** stores named, current-Mac-only JSON configuration records in `SettingsStore`. Each profile contains
+fan mode/configuration (including AC/battery curves), menu-bar configuration, and alert enablement/rules. Create from
+current, rename, update, delete and apply use the real `ProfileStore`; apply/delete confirmations make Cancel the default.
+Profiles cannot contain or change CSV, temperature-history, diagnostic-event-history or automatic-session switches.
+There is no automatic switching, profile hotkey or profile-application URL command; `thermik://settings/profiles` only
+opens the tab. **Apply Thermik Profile** in Shortcuts calls the same store/application path as the UI.
+
+Every referenced sensor ID in curves, menu-bar values and alert rules is validated before mutation. Missing sensors,
+fanless/unavailable control and foreign controllers reject the whole apply without substitution or partial changes.
+Synchronous apply failures restore the prior fan/menu-bar/alert configuration. A later asynchronous hardware/helper
+failure follows the normal Auto/recovery path and is not a profile rollback. Existing safety, helper and Max-revert rules
+remain authoritative.
+
+**Record diagnostic event history** is also off by default. Opting in records only newly observed structured event
+codes, capped at 5,000,000 bytes and 72 hours; error text, paths, process names, serials, host names and user names
+are excluded. Existing Copy/Save report actions never include this trail. **Copy Report with Event History** is a
+separate explicit consent action, and deletion requires confirmation. After an append or flush failure, diagnostic
+persistence reports one generic nonfatal error and suspends writes, retaining only the newest 2,000 pending events.
+**Retry Diagnostic History Writes** or relaunching explicitly resumes persistence.
+
+Diagnostics > **Thermik itself** keeps only 120-tick rolling sample/consumer p50/p95/max windows, current process
+CPU (one-core convention) and physical footprint, sensor count/cadence, and in-memory temperature-history batch,
+actual-byte and error counters. Per-tick CSV and session reader counts include only additional requests, excluding
+System-page, CSV/session overlap and other readers already required without that consumer. Self CPU/memory reads occur
+at most once per ten seconds. No performance log is created, no additional hardware reader runs for measurement itself,
+and history I/O remains off the main actor. For local checks,
+`thermik-probe system self` prints the same process metrics (the first CPU read is a baseline), and `system bench`
+prints a final self-metrics snapshot; neither writes a performance log.
+
+The local resource-budget checklist covers idle background operation, an open 1 Hz panel, 300+ sensors, active fan
+control and CSV-all-sensors. Compare CPU/memory with the same machine's baseline. Consumer p95 below 10 ms is an
+informational development-Mac target, not a hardware-independent alert or pass/fail threshold.
 
 ```sh
 log stream --predicate 'subsystem == "app.thermik.Thermik" && category == "sampling"' --level debug
@@ -207,6 +279,38 @@ Verification includes building and running the app (demo mode works on any Mac),
 | `thermik-probe alerts replay` | synthetic 1 Hz series through the default alert rules | 1 on failure |
 | `thermik-probe diagnostics selftest` | synthetic frames through every diagnostics rule | 1 on failure |
 | `thermik-probe log write <dir>` | writes a sample CSV log into `<dir>` (never into ~/Documents) | 1 on failure, 2 if `<dir>` is in ~/Documents |
+
+The app coordinator race and the existing app layout tests run locally with:
+
+```sh
+xcodebuild test -project Thermik.xcodeproj -scheme Thermik -destination 'platform=macOS' -only-testing:ThermikTests
+xcodebuild test -project Thermik.xcodeproj -scheme Thermik -destination 'platform=macOS' -only-testing:ThermikProfileTests
+```
+
+The profile target uses unique temporary defaults, real settings/profile/application stores and the mock helper. It covers
+CRUD/relaunch persistence, Settings presentation/routing, UI-store and Shortcuts application, cancellation, logging-switch
+exclusion, missing sensors and unavailable fan control without launching an installed app or accessing hardware.
+
+The isolated session lifecycle uses only unique temporary storage/defaults and mock samplers; it performs manual
+record/stop, reopen, CSV/JSON export, comparison, resource accounting, automatic opt-in and interrupted recovery without
+launching the app or touching hardware:
+
+```sh
+xcodebuild test -project Thermik.xcodeproj -scheme Thermik -destination 'platform=macOS' \
+  -only-testing:ThermikTests/ThermalSessionDemoLifecycleTests
+```
+
+To exercise helper maintenance without hardware, use the explicit demo fixtures (quit other Thermik instances first):
+
+```sh
+open build/DerivedData/Build/Products/Debug/Thermik.app --args -ThermikDemo YES -ThermikHelperMaintenanceFixture success
+open build/DerivedData/Build/Products/Debug/Thermik.app --args -ThermikDemo YES -ThermikHelperMaintenanceFixture failure
+```
+
+Each fixture starts and stops Fixed mode, starts it again, then runs the mock upgrade. Success ends in Auto with a ready
+helper; failure ends in Auto with fan controls unavailable while synthetic monitoring continues. These fixtures never
+install or update the real helper and never write real SMC keys. Real privileged install/update and physical SMC
+failure injection remain separate manual hardware checks, not self-test claims.
 
 ## App updates
 
@@ -303,7 +407,7 @@ their usage for an unknown subcommand.
 | Subcommand | What it shows |
 |---|---|
 | `sensors groups` · `snapshot` · `bench` · `watch [s] [--keys] [--wake]` · `discover [s]` · `resolve <db> KEY,…` | the sensor catalog with live values, aggregates, timings; heuristics for unknown chips; database drafting |
-| `system all` (or `machine`, `battery`, `load`, `ioreport`, `smart`, `boot`, `thermal`, `pmset [n]`, `top [n]`, `bench`, `loadtest [s]`) | battery, power, CPU/GPU load, frequencies, SSD SMART, boot history, thermal pressure |
+| `system all` (or `self`, `machine`, `battery`, `load`, `ioreport`, `smart`, `boot`, `thermal`, `pmset [n]`, `top [n]`, `bench`, `loadtest [s]`) | own CPU/memory without hardware sampling (`self` only); `bench` also prints self-metrics but performs hardware reads; plus battery, power, CPU/GPU load, frequencies, SSD SMART, boot history and thermal pressure |
 | `fans profile` · `snapshot [n]` · `inspect` · `dryrun [s]` | fan hardware, live state, other apps that hold the SMC, what each preset would command (printed, never sent) |
 | `fans sim` | the fan write path and safety rules against an in-memory fake SMC |
 | `helper selftest` · `status` · `plan` | the helper's safety invariants with a mock fan backend; install state and the install plan |

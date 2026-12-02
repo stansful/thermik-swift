@@ -1,6 +1,6 @@
 // HistoryChartPanel.swift — Thermik (MIT). History charts for the main window:
 // ≤ 1 h → the kit's LiveHistoryChart (LTTB samples, hover in a sibling overlay layer, explicit domains, no implicit
-// animation); 6 h / 24 h → a min/max envelope band + average line built from HistoryStore buckets, with the same
+// animation); 6 h / 24 h / 7 d / 30 d → a min/max envelope band + average line built from HistoryStore buckets, with the same
 // hover design (ChartHover written by ChartHoverInput, drawn by the kit's ChartHoverLayer). Values are converted to the
 // user's unit before plotting because the kit's axis labels print plain numbers. All charts are drawn with the kit
 // (ChartFrame + ChartPath), not Swift Charts.
@@ -12,6 +12,12 @@ struct HistorySeriesSpec: Identifiable, Hashable {
     let id: SeriesID
     var name: String
     var color: Color
+}
+
+private struct HistoryChartQuery: Hashable {
+    let ids: [SeriesID]
+    let window: HistoryWindow
+    let requestRevision: UInt64
 }
 
 struct HistoryChartPanel: View {
@@ -27,11 +33,19 @@ struct HistoryChartPanel: View {
     @Environment(SettingsStore.self) private var settings
 
     var body: some View {
+        let query = HistoryChartQuery(ids: series.map(\.id), window: window, requestRevision: history.persistentRequestRevision)
+        return content.task(id: query) {
+            await history.loadPersistent(ids: query.ids, window: query.window)
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         let _ = history.chartRevision(for: window)   // observation hook: refresh as often as this window can show
+        let _ = history.persistentRevision           // completed background queries and writes invalidate the cache
         let _ = settings.colorScales                 // the threshold rules follow the colour scale
         let unit = settings.effectiveUnit
         let now = Date()
-        let envelope = window.rawValue >= HistoryWindow.h6.rawValue
+        let envelope = HistoryChartPresentation.usesEnvelope(window)
         let data: [(spec: HistorySeriesSpec, samples: [Sample], buckets: [Bucket])] = series.map { s in
             if envelope {
                 let b = history.buckets(s.id, window: window, columns: 360)
@@ -39,7 +53,7 @@ struct HistoryChartPanel: View {
             }
             return (s, history.samples(s.id, window: window, maxPoints: 300), [])
         }
-        if data.allSatisfy({ $0.samples.count < 2 }) {
+        if HistoryChartPresentation.showsPlaceholder(sampleCounts: data.map { $0.samples.count }) {
             SensorDataPlaceholder(height: height)              // temperatures: nothing arrives if discovery failed
         } else {
             let domain = Self.domain(yDomain, data.flatMap { $0.samples.map { Double($0.value) } }, unit: unit)
@@ -98,7 +112,7 @@ struct HistoryChartPanel: View {
     }
 }
 
-// MARK: - 6 h / 24 h envelope chart
+// MARK: - 6 h / 24 h / 7 d / 30 d envelope chart
 
 struct EnvelopeBand: Hashable { var time: Date; var low: Double; var high: Double }
 
@@ -116,18 +130,22 @@ private struct EnvelopeHistoryChart: View {
         let x = start.timeIntervalSinceReferenceDate...now.timeIntervalSinceReferenceDate
         let xTicks = (0...6).map { i in
             let d = now.addingTimeInterval(-window.rawValue * Double(i) / 6)
-            return ChartTick(value: d.timeIntervalSinceReferenceDate, label: d.formatted(.dateTime.hour().minute()))
+            return ChartTick(value: d.timeIntervalSinceReferenceDate, label: LiveHistoryChart.axisLabel(d, now: now, window: window))
         }
         ChartFrame(x: x, y: yDomain, xTicks: xTicks, yTicks: ChartTick.automatic(yDomain, count: 5) { ThermikFormat.temp($0) }) { s in
             ZStack {
                 if let lead = series.first {
-                    ChartPath(x: band.map { $0.time.timeIntervalSinceReferenceDate }, y: band.map(\.high), xDomain: x,
-                              yDomain: yDomain, interpolation: .monotone, lower: band.map(\.low))
-                        .fill(lead.color.opacity(0.18))
+                    ForEach(HistoryChartPresentation.envelopeSegments(band, at: \.time, window: window), id: \.self) { segment in
+                        ChartPath(x: segment.map { $0.time.timeIntervalSinceReferenceDate }, y: segment.map(\.high), xDomain: x,
+                                  yDomain: yDomain, interpolation: .monotone, lower: segment.map(\.low))
+                            .fill(lead.color.opacity(0.18))
+                    }
                 }
                 ForEach(series) { ser in
-                    ChartPath(ser.samples, xDomain: x, yDomain: yDomain, interpolation: .monotone)
-                        .stroke(ser.color, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+                    ForEach(HistoryChartPresentation.envelopeSegments(ser.samples, window: window), id: \.self) { segment in
+                        ChartPath(segment, xDomain: x, yDomain: yDomain, interpolation: .monotone)
+                            .stroke(ser.color, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+                    }
                 }
             }
             .chartPlot(s)

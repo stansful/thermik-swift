@@ -1,5 +1,5 @@
 // EventLogStore.swift — Thermik (MIT).
-// In-memory event log (Logs page) + CSV event-column feed. Any unit may call record().
+// In-memory event log (Logs page) + CSV event-column feed + new-event observation. Any unit may call record().
 import Foundation
 import Observation
 import ThermikCore
@@ -11,12 +11,14 @@ import ThermikCore
     /// matters if nothing drains, e.g. before the first tick).
     let csvTokenCapacity = 256
     @ObservationIgnored private var pendingCSV: [String] = []
+    @ObservationIgnored var onRecord: ((AppEventPayload, Date) -> Void)?
 
     func record(_ payload: AppEventPayload, date: Date = Date()) {
         events.append(AppEvent(date: date, payload: payload))
         if events.count > capacity { events.removeFirst(events.count - capacity) }
         pendingCSV.append(payload.csvToken)
         if pendingCSV.count > csvTokenCapacity { pendingCSV.removeFirst(pendingCSV.count - csvTokenCapacity) }
+        onRecord?(payload, date)
     }
 
     /// Tokens recorded since the previous call (consumed by CSVLoggingService).

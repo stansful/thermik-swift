@@ -21,7 +21,7 @@ default:
     thermik-probe <command>
       smc dump | smc read KEY[,KEY…]       raw SMC (read-only)
       sensors groups|snapshot|bench|discover|watch [seconds]
-      system all|battery|load|ioreport|smart|boot|pmset
+      system all|self|battery|load|ioreport|smart|boot|pmset|bench
       fans profile|snapshot|dryrun|sim|inspect
       helper selftest
       alerts replay

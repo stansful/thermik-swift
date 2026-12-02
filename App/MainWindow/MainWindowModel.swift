@@ -1,5 +1,5 @@
 // MainWindowModel.swift — Thermik (MIT). Navigation and per-window UI state of the main window.
-// Owned by WindowManager (so routes from the menu bar, notifications and ⌘1…⌘8 land in the same window) and read by
+// Owned by WindowManager (so routes from the menu bar, notifications and ⌘1…⌘9 land in the same window) and read by
 // MainWindowRoot. Changes that affect sampling cadence (page, inspected sensor) are reported through `onVisibleChange`;
 // WindowManager turns them into VisibilityTracker updates (SPEC §4.6).
 import Foundation
@@ -44,7 +44,7 @@ import ThermikCore
 }
 
 extension Route.Page {
-    /// ⌘1…⌘8 (sidebar order); Settings uses ⌘, instead.
+    /// ⌘1…⌘9 (sidebar order); Settings uses ⌘, instead.
     var shortcutDigit: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
     /// The pages of the top sidebar section (Settings sits in its own section below them).
     static var contentPages: [Route.Page] { allCases.filter { $0 != .settings } }

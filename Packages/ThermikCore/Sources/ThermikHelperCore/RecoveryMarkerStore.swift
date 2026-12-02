@@ -13,7 +13,7 @@ public struct RecoveryMarkerStore: Sendable {
         case absent
         case valid(RecoveryMarker)
         /// Something is at the path but it is not a readable marker (truncated write, foreign file, symlink).
-        /// Treated as present: restoring fans that are already automatic is harmless.
+        /// Presence alone is not ownership evidence; HelperService recovers this case only for Ftst hardware.
         case unreadable
     }
 

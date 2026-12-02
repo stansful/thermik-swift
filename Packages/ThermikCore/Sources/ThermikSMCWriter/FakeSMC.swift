@@ -52,6 +52,10 @@ public final class FakeSMC: SMCReadWriting, @unchecked Sendable {
         get { lock.withLock { spinUp } }
         set { lock.withLock { spinUp = newValue } }
     }
+    public var simulatedWriteFailures: [FourCC: Int] {
+        get { lock.withLock { writeFailures } }
+        set { lock.withLock { writeFailures = newValue } }
+    }
 
     private let lock = NSLock()
     private let now: () -> Date
@@ -61,6 +65,7 @@ public final class FakeSMC: SMCReadWriting, @unchecked Sendable {
     private var directManualAt: [Int: Date] = [:]
     private var refuseStoppedRelease = false
     private var spinUp: Double = 0
+    private var writeFailures: [FourCC: Int] = [:]
     /// When a stopped fan got a target above zero; it turns once `spinUp` has passed.
     private var spinUpStartedAt: [Int: Date] = [:]
     private var log: [String] = []
@@ -185,10 +190,18 @@ public final class FakeSMC: SMCReadWriting, @unchecked Sendable {
             evolveLocked()
             let entry = try validatedWriteLocked(key, bytes)
             let stamp = writeStampLocked(key, bytes)
+            try consumeWriteFailureLocked(key, stamp: stamp)
             if key == FanHardwareProfile.ftstKey { writeFtstLocked(key, bytes, stamp: stamp) }
             else if let i = modeWriteIndexLocked(key) { try writeModeLocked(key, fan: i, current: entry.bytes[0], bytes: bytes, stamp: stamp) }
             else { writeRegularLocked(key, bytes, info: entry.info, stamp: stamp) }
         }
+    }
+
+    private func consumeWriteFailureLocked(_ key: FourCC, stamp: String) throws {
+        guard let count = writeFailures[key], count > 0 else { return }
+        writeFailures[key] = count == 1 ? nil : count - 1
+        log.append(stamp + " -> 0x82")
+        throw SMCError.firmware(SMCResultCode.badCommand.rawValue, key: key)
     }
 
     private func validatedWriteLocked(_ key: FourCC, _ bytes: [UInt8]) throws -> (info: SMCKeyInfo, bytes: [UInt8]) {

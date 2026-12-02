@@ -1,6 +1,6 @@
 // MainMenu.swift — Thermik (MIT). The app menu bar, visible while a window is open
 // (`.regular`); its key equivalents also work while Thermik is an agent (`.accessory`) and a window is key.
-// View ▸ pages carry ⌘1…⌘8 (SPEC §4.6, §4.13); Edit ▸ Undo/Redo route through the responder chain to the key window's
+// View ▸ pages carry ⌘1…⌘9 (SPEC §4.6, §4.13); Edit ▸ Undo/Redo route through the responder chain to the key window's
 // UndoManager (the fan-curve editor registers its edits there).
 import AppKit
 import ThermikCore
@@ -103,11 +103,7 @@ import ThermikCore
     }
 
     private static func route(_ page: Route.Page) -> Route {
-        switch page {
-        case .overview: .overview; case .sensors: .sensors(nil); case .fans: .fans; case .battery: .battery
-        case .system: .system; case .diagnostics: .diagnostics; case .logs: .logs; case .alerts: .alerts
-        case .settings: .settings(nil)
-        }
+        MainPageRoute.route(page)
     }
 }
 

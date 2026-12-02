@@ -93,7 +93,7 @@ struct HelperControlCard: View {
             case .requiresApproval:
                 Button { helper.openLoginItems() } label: { Text("Open Login Items") }
                     .buttonStyle(.borderedProminent)
-                secondary(String(localized: "Check Again")) { await helper.refresh() }
+                secondary(String(localized: "Check Again")) { _ = await helper.awaitApproval() }
             case .needsUpgrade:
                 primary(String(localized: "Update Helper…")) { try await helper.upgrade(); await helper.refresh() }
                 uninstallButton

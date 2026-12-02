@@ -204,7 +204,7 @@ public struct FanUserConfig: Codable, Sendable, Hashable {
 }
 
 public enum FanModeChangeReason: String, Codable, Sendable {
-    case user, launch, maxAutoRevert, safety, foreignController, helperUnavailable, notificationAction, shortcut, urlScheme, sleep
+    case user, launch, maxAutoRevert, safety, foreignController, helperUnavailable, helperMaintenance, notificationAction, shortcut, urlScheme, sleep, profile
 }
 
 /// What FanStore reports to the UI.

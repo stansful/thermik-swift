@@ -1,7 +1,8 @@
 // DiagnosticsPage.swift — Thermik (MIT). Diagnostics page: one card per DiagnosticItem
 // (status glyph, localized finding, expandable raw details in SF Mono), "Run fan test" (P1, helper required),
-// "Load sleep/wake history" (pmset log on demand, last 200 events in a table), Copy report / Save report….
-// Core returns structured findings; every sentence shown here is localized in this file.
+// "Load sleep/wake history" (pmset log on demand), default report actions and explicit persisted-history copy.
+// SelfPerformanceCard adds memory-only process/tick/history counters and an informational consumer-p95 target.
+// Core returns structured findings; every sentence shown here is localized in this file or its card.
 import AppKit
 import SwiftUI
 import ThermikCore
@@ -10,6 +11,8 @@ import UniformTypeIdentifiers
 struct DiagnosticsPage: View {
     @Environment(DiagnosticsStore.self) private var diagnostics
     @State private var copied = false
+    @State private var copyingHistory = false
+    @State private var historyCopied = false
 
     var body: some View {
         PageScroll {
@@ -25,6 +28,7 @@ struct DiagnosticsPage: View {
                     ForEach(diagnostics.items) { DiagnosticCard(item: $0) }
                 }
             }
+            SelfPerformanceCard()
             FanTestCard()
             PowerLogCard()
         }
@@ -45,6 +49,11 @@ struct DiagnosticsPage: View {
             Button { copyReport() } label: {
                 Label { copied ? Text("Copied") : Text("Copy report") } icon: { Image(systemName: copied ? "checkmark" : "doc.on.doc") }
             }
+            Button { copyReportWithHistory() } label: {
+                Label { historyCopied ? Text("Copied") : Text("Copy Report with Event History") }
+                    icon: { Image(systemName: historyCopied ? "checkmark" : "doc.on.doc") }
+            }
+            .disabled(copyingHistory)
             Button { saveReport() } label: { Text("Save report…") }
         }
         .accessibilityElement(children: .contain)
@@ -67,6 +76,30 @@ struct DiagnosticsPage: View {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))
             copied = false
+        }
+    }
+
+    private func copyReportWithHistory() {
+        guard !copyingHistory else { return }
+        copyingHistory = true
+        Task { @MainActor in
+            defer { copyingHistory = false }
+            do { try await copyHistoryToPasteboard(); noteHistoryCopied() }
+            catch { NSAlert(error: error).runModal() }
+        }
+    }
+
+    private func copyHistoryToPasteboard() async throws {
+        let report = try await diagnostics.makeReportWithEventHistory()
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(report, forType: .string)
+    }
+
+    private func noteHistoryCopied() {
+        historyCopied = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            historyCopied = false
         }
     }
 

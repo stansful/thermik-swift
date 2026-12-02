@@ -58,6 +58,28 @@
         }
       }
     },
+    "%@ (average / peak)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (среднее / пик)"
+          }
+        }
+      }
+    },
+    "%@ / %@ / %@ ms": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %@ / %@ мс"
+          }
+        }
+      }
+    },
     "%@ A": {
       "extractionState": "manual",
       "localizations": {
@@ -104,6 +126,17 @@
       },
       "comment": "VoiceOver: one fan-curve point"
     },
+    "%@ duration": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Длительность: %@"
+          }
+        }
+      }
+    },
     "%@ mAh": {
       "extractionState": "manual",
       "localizations": {
@@ -111,6 +144,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ мА·ч"
+          }
+        }
+      }
+    },
+    "%@ of 100 MB": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ из 100 МБ"
+          }
+        }
+      }
+    },
+    "%@ of 20 MB": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ из 20 МБ"
+          }
+        }
+      }
+    },
+    "%@ of 5 MB": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ из 5 МБ"
           }
         }
       }
@@ -155,6 +221,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ об/мин"
+          }
+        }
+      }
+    },
+    "%@ s": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ с"
+          }
+        }
+      }
+    },
+    "%@ series, %@ event markers": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ серий, %@ меток событий"
           }
         }
       }
@@ -579,6 +667,17 @@
         }
       }
     },
+    "0 s": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 с"
+          }
+        }
+      }
+    },
     "1 h": {
       "extractionState": "manual",
       "localizations": {
@@ -612,6 +711,17 @@
         }
       }
     },
+    "30 d": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 дн."
+          }
+        }
+      }
+    },
     "5 min": {
       "extractionState": "manual",
       "localizations": {
@@ -630,6 +740,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "6 ч"
+          }
+        }
+      }
+    },
+    "7 d": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 дн."
           }
         }
       }
@@ -738,6 +859,17 @@
         }
       }
     },
+    "A profile with this name already exists.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль с таким названием уже существует."
+          }
+        }
+      }
+    },
     "A sensor": {
       "extractionState": "manual",
       "localizations": {
@@ -800,6 +932,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Благодарности"
+          }
+        }
+      }
+    },
+    "Active": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активна"
           }
         }
       }
@@ -871,6 +1014,28 @@
         }
       },
       "comment": "Settings › Menu Bar, custom label editor"
+    },
+    "Additional CSV readers": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дополнительные чтения для CSV"
+          }
+        }
+      }
+    },
+    "Additional session readers": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дополнительные чтения сессий"
+          }
+        }
+      }
     },
     "Advanced": {
       "extractionState": "manual",
@@ -982,6 +1147,28 @@
         }
       }
     },
+    "Alerts off": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оповещения выключены"
+          }
+        }
+      }
+    },
+    "Alerts on (%lld rules)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оповещения включены (правил: %lld)"
+          }
+        }
+      }
+    },
     "Alerts, fan mode changes, sleep and wake, and helper events appear here.": {
       "extractionState": "manual",
       "localizations": {
@@ -989,6 +1176,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Здесь появятся оповещения, смены режима вентиляторов, сон и пробуждение, события помощника."
+          }
+        }
+      }
+    },
+    "Aligned Timeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизированная шкала времени"
           }
         }
       }
@@ -1136,6 +1334,17 @@
         }
       }
     },
+    "Another app is controlling the fans. Stop it before applying this profile.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторами управляет другое приложение. Остановите его перед применением профиля."
+          }
+        }
+      }
+    },
     "Another fan-control helper is installed (%@). Quit that app before letting Thermik control the fans.": {
       "extractionState": "manual",
       "localizations": {
@@ -1165,6 +1374,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Оформление"
+          }
+        }
+      }
+    },
+    "Applies a Thermik configuration profile, including fan, menu-bar and alert settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применяет профиль Thermik с настройками вентиляторов, строки меню и уведомлений."
           }
         }
       }
@@ -1203,6 +1423,29 @@
       },
       "comment": "Shortcuts action (App Intent) title"
     },
+    "Apply Profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить профиль"
+          }
+        }
+      }
+    },
+    "Apply Thermik Profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить профиль Thermik"
+          }
+        }
+      },
+      "comment": "Shortcuts action (App Intent) title"
+    },
     "Apply the ${preset} fan preset": {
       "extractionState": "manual",
       "localizations": {
@@ -1214,6 +1457,40 @@
         }
       },
       "comment": "Shortcuts parameter summary; keep ${preset}"
+    },
+    "Apply the ${profile} Thermik profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить профиль Thermik ${profile}"
+          }
+        }
+      },
+      "comment": "Shortcuts parameter summary; keep ${profile}"
+    },
+    "Apply “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить «%@»?"
+          }
+        }
+      }
+    },
+    "Apply…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить…"
+          }
+        }
+      }
     },
     "Approve Thermik in System Settings › General › Login Items & Extensions, then come back here.": {
       "extractionState": "manual",
@@ -1327,6 +1604,17 @@
       },
       "comment": "Menu bar label: style name or «Custom» builder option"
     },
+    "Automatically capture thermal incidents": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоматически записывать тепловые инциденты"
+          }
+        }
+      }
+    },
     "Automatically check for updates": {
       "extractionState": "manual",
       "localizations": {
@@ -1338,6 +1626,17 @@
         }
       }
     },
+    "Average fan RPM": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средние обороты вентиляторов"
+          }
+        }
+      }
+    },
     "Average fan speed": {
       "extractionState": "manual",
       "localizations": {
@@ -1345,6 +1644,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Средняя скорость вентиляторов"
+          }
+        }
+      }
+    },
+    "Average temperature": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средняя температура"
           }
         }
       }
@@ -1636,6 +1946,17 @@
         }
       }
     },
+    "CPU (one core)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ЦП (одно ядро)"
+          }
+        }
+      }
+    },
     "CPU and GPU": {
       "extractionState": "manual",
       "localizations": {
@@ -1647,6 +1968,17 @@
         }
       },
       "comment": "Colour-scale editor: sensor class of CPU/GPU/SoC dies"
+    },
+    "CPU and GPU load": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка ЦП и ГП"
+          }
+        }
+      }
     },
     "CPU average": {
       "extractionState": "manual",
@@ -1714,6 +2046,28 @@
         }
       }
     },
+    "CPU load": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка ЦП"
+          }
+        }
+      }
+    },
+    "CPU load (average / peak)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка ЦП (средняя / пиковая)"
+          }
+        }
+      }
+    },
     "CPU or GPU (hotter)": {
       "extractionState": "manual",
       "localizations": {
@@ -1756,6 +2110,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Производительные ядра ЦП"
+          }
+        }
+      }
+    },
+    "CPU power": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мощность ЦП"
           }
         }
       }
@@ -1857,6 +2222,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Журнал CSV"
+          }
+        }
+      }
+    },
+    "Cadence": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Период"
           }
         }
       }
@@ -2385,6 +2761,39 @@
         }
       }
     },
+    "Complete two sessions on the same Mac and chip to compare them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершите две сессии на одном Mac с одинаковым чипом, чтобы сравнить их."
+          }
+        }
+      }
+    },
+    "Completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершена"
+          }
+        }
+      }
+    },
+    "Completed and interrupted sessions are permanently deleted. An active session is preserved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершённые и прерванные сессии удаляются безвозвратно. Активная сессия сохраняется."
+          }
+        }
+      }
+    },
     "Compressed": {
       "extractionState": "manual",
       "localizations": {
@@ -2414,6 +2823,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подключение к помощнику…"
+          }
+        }
+      }
+    },
+    "Consumer p50 / p95 / max": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обработчики: p50 / p95 / макс."
           }
         }
       }
@@ -2485,6 +2905,17 @@
         }
       }
     },
+    "Copy Report with Event History": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копировать отчёт с историей событий"
+          }
+        }
+      }
+    },
     "Copy Value": {
       "extractionState": "manual",
       "localizations": {
@@ -2529,6 +2960,17 @@
         }
       }
     },
+    "Could not compare these thermal sessions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сравнить эти тепловые сессии."
+          }
+        }
+      }
+    },
     "Could not connect to GitHub. Check your connection and try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -2536,6 +2978,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось подключиться к GitHub. Проверьте соединение и повторите попытку."
+          }
+        }
+      }
+    },
+    "Could not delete saved diagnostic event history. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить сохранённую историю диагностических событий. Повторите попытку."
+          }
+        }
+      }
+    },
+    "Could not delete saved temperature history. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить сохранённую историю температуры. Повторите попытку."
+          }
+        }
+      }
+    },
+    "Could not delete the thermal session. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить тепловую сессию. Повторите попытку."
+          }
+        }
+      }
+    },
+    "Could not delete thermal sessions. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить тепловые сессии. Повторите попытку."
+          }
+        }
+      }
+    },
+    "Could not load thermal sessions. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить тепловые сессии. Повторите попытку."
+          }
+        }
+      }
+    },
+    "Could not load this thermal session.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить эту тепловую сессию."
+          }
+        }
+      }
+    },
+    "Could not measure thermal session storage.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось измерить хранилище тепловых сессий."
+          }
+        }
+      }
+    },
+    "Create": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать"
+          }
+        }
+      }
+    },
+    "Create Profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать профиль"
+          }
+        }
+      }
+    },
+    "Create from Current…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать из текущих…"
           }
         }
       }
@@ -2581,6 +3133,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Кривая"
+          }
+        }
+      }
+    },
+    "Curve Comparison": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнение кривых"
           }
         }
       }
@@ -2675,6 +3238,17 @@
         }
       }
     },
+    "Damaged session: some recorded data is incomplete.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессия повреждена: часть записанных данных утрачена."
+          }
+        }
+      }
+    },
     "Default name": {
       "extractionState": "manual",
       "localizations": {
@@ -2697,6 +3271,39 @@
         }
       }
     },
+    "Delete": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить"
+          }
+        }
+      }
+    },
+    "Delete All": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить все"
+          }
+        }
+      }
+    },
+    "Delete All Sessions…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить все сессии…"
+          }
+        }
+      }
+    },
     "Delete Curve Point": {
       "extractionState": "manual",
       "localizations": {
@@ -2708,6 +3315,61 @@
         }
       },
       "comment": "Undo action name"
+    },
+    "Delete Profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить профиль"
+          }
+        }
+      }
+    },
+    "Delete Saved Event History…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить сохранённую историю событий…"
+          }
+        }
+      }
+    },
+    "Delete Saved Temperature History…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить сохранённую историю температуры…"
+          }
+        }
+      }
+    },
+    "Delete Session": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить сессию"
+          }
+        }
+      }
+    },
+    "Delete Session…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить сессию…"
+          }
+        }
+      }
     },
     "Delete after %lld days": {
       "extractionState": "manual",
@@ -2762,6 +3424,17 @@
         }
       }
     },
+    "Delete all saved thermal sessions?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить все сохранённые тепловые сессии?"
+          }
+        }
+      }
+    },
     "Delete point": {
       "extractionState": "manual",
       "localizations": {
@@ -2780,6 +3453,83 @@
           "stringUnit": {
             "state": "translated",
             "value": "Удалить правило"
+          }
+        }
+      }
+    },
+    "Delete saved diagnostic event history?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить сохранённую историю диагностических событий?"
+          }
+        }
+      }
+    },
+    "Delete saved temperature history?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить сохранённую историю температуры?"
+          }
+        }
+      }
+    },
+    "Delete this thermal session?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить эту тепловую сессию?"
+          }
+        }
+      }
+    },
+    "Delete “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить «%@»?"
+          }
+        }
+      }
+    },
+    "Deleted saved diagnostic event history. Freed %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённая история диагностических событий удалена. Освобождено %@."
+          }
+        }
+      }
+    },
+    "Deleted saved temperature history. Freed %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённая история температуры удалена. Освобождено %@."
+          }
+        }
+      }
+    },
+    "Delete…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить…"
           }
         }
       }
@@ -2824,6 +3574,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сборка для разработки"
+          }
+        }
+      }
+    },
+    "Diagnostic Event History": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "История диагностических событий"
           }
         }
       }
@@ -2901,6 +3662,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Разрядка: %@"
+          }
+        }
+      }
+    },
+    "Disk usage": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Занято на диске"
           }
         }
       }
@@ -3036,6 +3808,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дубликат"
+          }
+        }
+      }
+    },
+    "Duration": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Длительность"
           }
         }
       }
@@ -3194,6 +3977,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Войти в полноэкранный режим"
+          }
+        }
+      }
+    },
+    "Enter a profile name of 1 to 60 characters.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите название профиля длиной от 1 до 60 символов."
           }
         }
       }
@@ -3387,6 +4181,28 @@
       },
       "comment": "Name of the only fan of a single-fan Mac"
     },
+    "Fan %@ RPM": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентилятор %@, об/мин"
+          }
+        }
+      }
+    },
+    "Fan %@ target": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Целевая скорость вентилятора %@"
+          }
+        }
+      }
+    },
     "Fan %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -3417,6 +4233,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пресет вентиляторов"
+          }
+        }
+      }
+    },
+    "Fan RPM": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обороты вентиляторов"
           }
         }
       }
@@ -3485,6 +4312,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Управление вентиляторами готово"
+          }
+        }
+      }
+    },
+    "Fan control is unavailable. Check the Thermik helper and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управление вентиляторами недоступно. Проверьте помощник Thermik и повторите попытку."
           }
         }
       }
@@ -3596,6 +4434,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Режим вентиляторов изменён"
+          }
+        }
+      }
+    },
+    "Fan mode: %@. Menu bar and alert settings will also be applied.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим вентиляторов: %@. Настройки строки меню и оповещений также будут применены."
           }
         }
       }
@@ -4034,6 +4883,39 @@
         }
       }
     },
+    "GPU load": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка ГП"
+          }
+        }
+      }
+    },
+    "GPU load (average / peak)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка ГП (средняя / пиковая)"
+          }
+        }
+      }
+    },
+    "GPU power": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мощность ГП"
+          }
+        }
+      }
+    },
     "GPU summary": {
       "extractionState": "manual",
       "localizations": {
@@ -4413,6 +5295,28 @@
         }
       }
     },
+    "History batches written": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записано пакетов истории"
+          }
+        }
+      }
+    },
+    "History bytes written": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записано байтов истории"
+          }
+        }
+      }
+    },
     "History range": {
       "extractionState": "manual",
       "localizations": {
@@ -4420,6 +5324,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Период истории"
+          }
+        }
+      }
+    },
+    "History write errors": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибок записи истории"
           }
         }
       }
@@ -4639,6 +5554,17 @@
       },
       "comment": "Settings › Fans, thermal guard footer"
     },
+    "In memory only. No performance log is written.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только в памяти. Журнал производительности не записывается."
+          }
+        }
+      }
+    },
     "In two rows, values 1 and 2 form the first column and 3 and 4 the second. Ring, level and mini graph are drawn in one row only.": {
       "extractionState": "manual",
       "localizations": {
@@ -4735,6 +5661,17 @@
       },
       "comment": "Intel shutdown cause code -78"
     },
+    "Indicative only: workloads and ambient conditions differ. No automatic tuning or causal conclusion is applied.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ориентировочное сравнение: нагрузка и условия окружающей среды различаются. Автоматическая настройка не выполняется и причинный вывод не делается."
+          }
+        }
+      }
+    },
     "Individual sensors": {
       "extractionState": "manual",
       "localizations": {
@@ -4753,6 +5690,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отдельные датчики: каждый видимый датчик получает свой столбец."
+          }
+        }
+      }
+    },
+    "Informational target: consumer p95 below 10 ms on the development Mac. CPU and memory depend on this machine and workload; they are not universal alerts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ориентир для проверки: p95 обработчиков менее 10 мс на тестовом Mac. Загрузка ЦП и память зависят от компьютера и нагрузки и не являются универсальными предупреждениями."
           }
         }
       }
@@ -4808,6 +5756,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Установлен как"
+          }
+        }
+      }
+    },
+    "Interrupted": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прервана"
+          }
+        }
+      }
+    },
+    "Interrupted session: the timeline is incomplete.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессия прервана: шкала времени неполная."
           }
         }
       }
@@ -5209,6 +6179,28 @@
         }
       }
     },
+    "Machine": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Компьютер"
+          }
+        }
+      }
+    },
+    "Manual": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вручную"
+          }
+        }
+      }
+    },
     "Max": {
       "extractionState": "manual",
       "localizations": {
@@ -5350,6 +6342,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Датчик для строки меню"
+          }
+        }
+      }
+    },
+    "Metric": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Метрика"
           }
         }
       }
@@ -5615,6 +6618,17 @@
         }
       }
     },
+    "No events were recorded.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "События не записаны."
+          }
+        }
+      }
+    },
     "No events yet": {
       "extractionState": "manual",
       "localizations": {
@@ -5682,6 +6696,28 @@
         }
       }
     },
+    "No process samples were recorded. Process pre-roll is unavailable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снимки процессов не записаны. Предзапись процессов недоступна."
+          }
+        }
+      }
+    },
+    "No profiles yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет профилей."
+          }
+        }
+      }
+    },
     "No published release was found on GitHub.": {
       "extractionState": "manual",
       "localizations": {
@@ -5689,6 +6725,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "На GitHub не найден опубликованный релиз."
+          }
+        }
+      }
+    },
+    "No recorded CPU or GPU load data": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет записанных данных загрузки ЦП или ГП"
+          }
+        }
+      }
+    },
+    "No recorded fan data": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет записанных данных вентиляторов"
+          }
+        }
+      }
+    },
+    "No recorded temperature data": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет записанных данных температуры"
+          }
+        }
+      }
+    },
+    "No recorded thermal pressure data": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет записанных данных теплового давления"
           }
         }
       }
@@ -5755,6 +6835,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Без телеметрии: Thermik никогда не подключается к сети."
+          }
+        }
+      }
+    },
+    "No thermal sessions yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет тепловых сессий"
           }
         }
       }
@@ -5826,6 +6917,17 @@
         }
       }
     },
+    "Not available": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недоступно"
+          }
+        }
+      }
+    },
     "Not checked yet.": {
       "extractionState": "manual",
       "localizations": {
@@ -5878,6 +6980,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не достигают заданной скорости: %@."
+          }
+        }
+      }
+    },
+    "Not recording": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запись не ведётся"
           }
         }
       }
@@ -6072,6 +7185,17 @@
         }
       },
       "comment": "Menu bar label: style name or «Custom» builder option"
+    },
+    "One-minute minimum, average and maximum per temperature series are kept for at most 30 days and 100 MB. Turning this off stops new writes but keeps saved data. Resetting settings does not delete it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для каждого температурного ряда сохраняются минимум, среднее и максимум за минуту — не более 30 дней и 100 МБ. При выключении новые записи прекращаются, а сохранённые данные остаются. Сброс настроек не удаляет их."
+          }
+        }
+      }
     },
     "Only the Hottest value ignores an excluded sensor; alerts, fan curves and the safety override still use it.": {
       "extractionState": "manual",
@@ -6275,6 +7399,28 @@
       },
       "comment": "Chip shown when readings are stale"
     },
+    "Peak": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пик"
+          }
+        }
+      }
+    },
+    "Peak fan RPM": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пиковые обороты вентиляторов"
+          }
+        }
+      }
+    },
     "Peak since boot": {
       "extractionState": "manual",
       "localizations": {
@@ -6282,6 +7428,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пик с момента загрузки"
+          }
+        }
+      }
+    },
+    "Peak temperature": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пиковая температура"
           }
         }
       }
@@ -6304,6 +7461,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Производительный кластер %lld"
+          }
+        }
+      }
+    },
+    "Physical memory": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Физическая память"
           }
         }
       }
@@ -6599,6 +7767,17 @@
         }
       }
     },
+    "Process activity is correlated with this timeline; it does not prove that a process caused thermal pressure.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активность процессов соотносится с этой шкалой времени, но это не доказывает, что процесс вызвал тепловое давление."
+          }
+        }
+      }
+    },
     "Process thermal state": {
       "extractionState": "manual",
       "localizations": {
@@ -6606,6 +7785,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тепловое состояние процесса"
+          }
+        }
+      }
+    },
+    "Profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль"
+          }
+        }
+      }
+    },
+    "Profile application is unavailable. Relaunch Thermik and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применение профиля недоступно. Перезапустите Thermik и повторите попытку."
+          }
+        }
+      }
+    },
+    "Profile name": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Название профиля"
+          }
+        }
+      }
+    },
+    "Profiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профили"
+          }
+        }
+      }
+    },
+    "Profiles contain fan, menu bar and alert settings. They never change logging or history switches.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профили содержат настройки вентиляторов, строки меню и оповещений. Они никогда не меняют переключатели журналов и истории."
           }
         }
       }
@@ -6797,6 +8031,28 @@
         }
       }
     },
+    "Record diagnostic event history": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записывать историю диагностических событий"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Идёт запись"
+          }
+        }
+      }
+    },
     "Redo": {
       "extractionState": "manual",
       "localizations": {
@@ -6893,6 +8149,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Переименовать"
+          }
+        }
+      }
+    },
+    "Rename Profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переименовать профиль"
           }
         }
       }
@@ -7170,6 +8437,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Повторить"
+          }
+        }
+      }
+    },
+    "Retry Diagnostic History Writes": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить запись истории диагностики"
+          }
+        }
+      }
+    },
+    "Retry Session Writes": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить запись сессий"
           }
         }
       }
@@ -7465,6 +8754,17 @@
         }
       }
     },
+    "Sample p50 / p95 / max": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтение: p50 / p95 / макс."
+          }
+        }
+      }
+    },
     "Save": {
       "extractionState": "manual",
       "localizations": {
@@ -7483,6 +8783,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сохранить отчёт…"
+          }
+        }
+      }
+    },
+    "Save temperature history on disk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранять историю температуры на диске"
+          }
+        }
+      }
+    },
+    "Saved Profiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённые профили"
+          }
+        }
+      }
+    },
+    "Saved Sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённые сессии"
           }
         }
       }
@@ -7575,6 +8908,17 @@
         }
       }
     },
+    "Select two completed sessions from the same Mac and chip.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите две завершённые сессии с одного Mac с одинаковым чипом."
+          }
+        }
+      }
+    },
     "Send test notification": {
       "extractionState": "manual",
       "localizations": {
@@ -7639,6 +8983,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Датчики"
+          }
+        }
+      }
+    },
+    "Sensors per tick": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Датчиков за такт"
           }
         }
       }
@@ -7717,6 +9072,105 @@
           "stringUnit": {
             "state": "translated",
             "value": "Рекомендуется обслуживание: macOS сообщает, что аккумулятору требуется обслуживание."
+          }
+        }
+      }
+    },
+    "Session %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессия %@"
+          }
+        }
+      }
+    },
+    "Session A": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессия A"
+          }
+        }
+      }
+    },
+    "Session B": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессия B"
+          }
+        }
+      }
+    },
+    "Session Detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Детали сессии"
+          }
+        }
+      }
+    },
+    "Session Details": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Детали сессии"
+          }
+        }
+      }
+    },
+    "Session Storage": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранилище сессий"
+          }
+        }
+      }
+    },
+    "Session not found.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессия не найдена."
+          }
+        }
+      }
+    },
+    "Sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессии"
+          }
+        }
+      }
+    },
+    "Sessions are kept for at most 30 days and 20 MB. Oldest completed sessions are deleted first; active sessions are preserved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессии хранятся не более 30 дней и занимают не более 20 МБ. Сначала удаляются самые старые завершённые сессии; активные сохраняются."
           }
         }
       }
@@ -8159,6 +9613,17 @@
         }
       }
     },
+    "SoC power": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мощность SoC"
+          }
+        }
+      }
+    },
     "Software Updates": {
       "extractionState": "manual",
       "localizations": {
@@ -8259,6 +9724,17 @@
         }
       }
     },
+    "Start Thermal Session": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать тепловую сессию"
+          }
+        }
+      }
+    },
     "Start a new file": {
       "extractionState": "manual",
       "localizations": {
@@ -8266,6 +9742,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Новый файл"
+          }
+        }
+      }
+    },
+    "Start a thermal session to save a local timeline. Nothing is recorded automatically unless you enable incident capture.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начните тепловую сессию, чтобы сохранить локальную шкалу времени. Автоматическая запись не ведётся, пока вы не включите запись инцидентов."
+          }
+        }
+      }
+    },
+    "Starting a session authorizes additional local metric and top-process sampling. Automatic capture is off by default.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запуск сессии разрешает дополнительный локальный сбор метрик и наиболее нагруженных процессов. Автоматическая запись по умолчанию выключена."
+          }
+        }
+      }
+    },
+    "State": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состояние"
           }
         }
       }
@@ -8304,6 +9813,17 @@
       },
       "comment": "Fans page, curve: what happens below the first point"
     },
+    "Stop Thermal Session": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить тепловую сессию"
+          }
+        }
+      }
+    },
     "Storage": {
       "extractionState": "manual",
       "localizations": {
@@ -8311,6 +9831,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Накопители"
+          }
+        }
+      }
+    },
+    "Structured event codes are kept for at most 72 hours and 5 MB. Turning this off stops new writes but keeps saved data. Error text, paths, process names, serials, host names and user names are not recorded. Resetting settings does not delete saved events.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Структурированные коды событий хранятся не более 72 часов и занимают не более 5 МБ. При выключении новые записи прекращаются, а сохранённые данные остаются. Тексты ошибок, пути, имена процессов, серийные номера, имена хостов и пользователей не записываются. Сброс настроек не удаляет сохранённые события."
           }
         }
       }
@@ -8449,6 +9980,17 @@
         }
       }
     },
+    "Temperature History": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "История температуры"
+          }
+        }
+      }
+    },
     "Temperature Source": {
       "extractionState": "manual",
       "localizations": {
@@ -8501,6 +10043,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Датчики температуры"
+          }
+        }
+      }
+    },
+    "Temperature threshold": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Порог температуры"
           }
         }
       }
@@ -8741,6 +10294,17 @@
         }
       }
     },
+    "The helper could not return the fans to Auto. Fan control is disabled; retry the update.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помощнику не удалось вернуть вентиляторы в режим «Авто». Управление вентиляторами отключено; повторите обновление."
+          }
+        }
+      }
+    },
     "The helper did not respond: %@": {
       "extractionState": "manual",
       "localizations": {
@@ -8842,6 +10406,39 @@
       },
       "comment": "Fan control status after the helper's own safety check (no readable die sensor, failed override write) returned the fans to macOS"
     },
+    "The helper update could not be verified: %@. Fan control is disabled; retry or reinstall the helper.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось проверить обновление помощника: %@. Управление вентиляторами отключено; повторите попытку или переустановите помощника."
+          }
+        }
+      }
+    },
+    "The installed helper build (%@) does not match this Thermik build (%@). Fan control is disabled; retry the update.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сборка установленного помощника (%1$@) не соответствует этой сборке Thermik (%2$@). Управление вентиляторами отключено; повторите обновление."
+          }
+        }
+      }
+    },
+    "The installed helper protocol (%lld) is incompatible with this Thermik build (protocol %lld). Fan control is disabled; retry the update.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Протокол установленного помощника (%1$lld) несовместим с этой сборкой Thermik (протокол %2$lld). Управление вентиляторами отключено; повторите обновление."
+          }
+        }
+      }
+    },
     "The new language is used after Thermik relaunches.": {
       "extractionState": "manual",
       "localizations": {
@@ -8876,6 +10473,17 @@
         }
       }
     },
+    "The saved profile is deleted. Current fan, menu bar and alert settings are unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённый профиль будет удалён. Текущие настройки вентиляторов, строки меню и оповещений не изменятся."
+          }
+        }
+      }
+    },
     "The secondary value appears in the Stacked and Temperature and fan styles.": {
       "extractionState": "manual",
       "localizations": {
@@ -8887,6 +10495,17 @@
         }
       }
     },
+    "The selected profile no longer exists.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбранный профиль больше не существует."
+          }
+        }
+      }
+    },
     "There is not enough room in the menu bar. A narrower style or fewer menu bar items make room for it.": {
       "extractionState": "manual",
       "localizations": {
@@ -8894,6 +10513,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "В строке меню не хватает места. Освободить место помогут более узкий стиль или меньшее число значков."
+          }
+        }
+      }
+    },
+    "Thermal Sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тепловые сессии"
           }
         }
       }
@@ -8960,6 +10590,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тепловая нагрузка: %@"
+          }
+        }
+      }
+    },
+    "Thermal session recording is unavailable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запись тепловых сессий недоступна."
           }
         }
       }
@@ -9032,6 +10673,17 @@
         }
       }
     },
+    "Thermik Profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль Thermik"
+          }
+        }
+      }
+    },
     "Thermik controls the fans": {
       "extractionState": "manual",
       "localizations": {
@@ -9084,6 +10736,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Установлена актуальная версия Thermik"
+          }
+        }
+      }
+    },
+    "Thermik itself": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ресурсы Thermik"
           }
         }
       }
@@ -9325,6 +10988,72 @@
         }
       }
     },
+    "This permanently deletes saved diagnostic events on this Mac. In-memory events and CSV logs are not affected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это необратимо удалит сохранённые диагностические события на этом Mac. События в памяти и журналы CSV не затрагиваются."
+          }
+        }
+      }
+    },
+    "This permanently deletes the saved samples, events and process snapshots for this session.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это безвозвратно удалит сохранённые измерения, события и снимки процессов для этой сессии."
+          }
+        }
+      }
+    },
+    "This permanently deletes the saved temperature history on this Mac. Live monitoring and CSV logs are not affected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это необратимо удалит сохранённую историю температуры на этом Mac. Текущий мониторинг и журналы CSV не затрагиваются."
+          }
+        }
+      }
+    },
+    "This profile cannot be applied because these sensors are missing: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Невозможно применить профиль: отсутствуют датчики: %@."
+          }
+        }
+      }
+    },
+    "This profile requires fan control, but this Mac has no fans.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для этого профиля требуется управление вентиляторами, но на этом Mac их нет."
+          }
+        }
+      }
+    },
+    "This session is still recording; the saved timeline may be incomplete.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта сессия ещё записывается; сохранённая шкала времени может быть неполной."
+          }
+        }
+      }
+    },
     "This version of Thermik bundles a newer helper. Update it to keep fan control working.": {
       "extractionState": "manual",
       "localizations": {
@@ -9358,6 +11087,39 @@
         }
       },
       "comment": "Chart axis value label (VoiceOver)"
+    },
+    "Time above %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Время выше %@"
+          }
+        }
+      }
+    },
+    "Time at maximum RPM": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Время на максимальных оборотах"
+          }
+        }
+      }
+    },
+    "Time is relative to the session start. Gaps and unavailable metrics are left empty; interrupted data is not reconstructed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Время указано относительно начала сессии. Пропуски и недоступные метрики остаются пустыми; прерванные данные не реконструируются."
+          }
+        }
+      }
     },
     "Time remaining": {
       "extractionState": "manual",
@@ -9425,6 +11187,17 @@
         }
       }
     },
+    "Top Processes": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наиболее нагруженные процессы"
+          }
+        }
+      }
+    },
     "Top sensors": {
       "extractionState": "manual",
       "localizations": {
@@ -9432,6 +11205,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Самые горячие датчики"
+          }
+        }
+      }
+    },
+    "Trigger": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Триггер"
           }
         }
       }
@@ -9715,6 +11499,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "В этой сборке проверка обновлений недоступна."
+          }
+        }
+      }
+    },
+    "Update from Current": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить из текущих"
           }
         }
       }
@@ -10096,6 +11891,17 @@
         }
       }
     },
+    "Whole Mac power": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мощность всего Mac"
+          }
+        }
+      }
+    },
     "Why a helper?": {
       "extractionState": "manual",
       "localizations": {
@@ -10159,6 +11965,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Записывать строку каждые"
+          }
+        }
+      }
+    },
+    "Writing is paused after a disk error. Retry or relaunch Thermik.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запись приостановлена после ошибки диска. Повторите попытку или перезапустите Thermik."
           }
         }
       }
@@ -10503,6 +12320,17 @@
         }
       }
     },
+    "from a profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "из профиля"
+          }
+        }
+      }
+    },
     "health %@": {
       "extractionState": "manual",
       "localizations": {
@@ -10510,6 +12338,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "состояние %@"
+          }
+        }
+      }
+    },
+    "helper maintenance": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "обслуживание помощника"
           }
         }
       }

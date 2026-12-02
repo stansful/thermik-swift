@@ -3,11 +3,12 @@
 // Lifecycle (SPEC §2.3.5):
 //   launch  single-instance guard → environment → windows, status item ("—"), CSV logging → helper.refresh() →
 //           sensor + system discovery, boot history → sampling loop → onboarding if needed
-//   sleep   pause sampling → fans to System (the helper does it too) → event
+//   sleep   pause sampling → fans to System (the helper does it too) → flush temperature/diagnostic history and
+//           acknowledge the bounded session drain without ending capture → event
 //   wake    event → samplers reopen / drop baselines (3 s post-wake window) → resume (first tick restarts the
 //           filters) → fans re-apply after 3 s (FanStore)
-//   quit    stop sampling → fans to System (bounded 2 s) → flush and close the CSV log (bounded 2 s). SIGTERM and
-//           SIGINT take the same path.
+//   quit    stop sampling → fans to System (bounded 2 s) → close sessions/temperature/diagnostic history (bounded 1 s each)
+//           → flush and close the CSV log (bounded 2 s). SIGTERM and SIGINT take the same path.
 import AppKit
 import os
 import ThermikCore
@@ -76,8 +77,8 @@ import ThermikCore
 
     private func configureSampling(_ env: AppEnvironment) {
         // FIXED consumer order: stores first, then engines that read them, then outputs.
-        sampling = SamplingCoordinator(env: env, consumers: [env.sensors, env.system, env.history, env.fans,
-                                                             env.alerts, env.diagnostics, logging, menuBar])
+        sampling = SamplingCoordinator(env: env, consumers: [env.sensors, env.system, env.history, env.temperatureHistory,
+                                                             env.fans, env.alerts, env.diagnostics, env.thermalSessions, logging, menuBar])
         env.router.requestTick = { [weak self] in self?.sampling.requestTickSoon() }
     }
 
@@ -111,6 +112,7 @@ import ThermikCore
 
     private func finishLaunch(_ env: AppEnvironment) async {
         await env.helper.refresh()
+        try? await env.thermalSessions.reloadSummaries()
         await sampling.start()
         showOnboardingIfNeeded(env)
         isReady = true
@@ -161,6 +163,9 @@ import ThermikCore
     private func handleWillSleep() {
         sleepGeneration &+= 1
         sampling.pause(); env.fans.systemWillSleep(); env.events.record(.systemWillSleep)
+        env.temperatureHistory.flush()
+        env.diagnosticEvents.flush()
+        env.thermalSessions.sleepBlocking(timeout: 1)
         Task { await env.sensorSampler.willSleep() }
     }
 
@@ -190,6 +195,9 @@ import ThermikCore
         env.updater.stop()
         sampling?.stop()
         releaseFans()
+        env.thermalSessions.closeBlocking(timeout: 1)
+        env.temperatureHistory.closeBlocking(timeout: 1)
+        env.diagnosticEvents.closeBlocking(timeout: 1)
         logging?.closeBlocking(timeout: 2)
         return .terminateNow
     }

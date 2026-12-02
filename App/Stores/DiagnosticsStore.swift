@@ -15,6 +15,7 @@ import ThermikCore
     @ObservationIgnored let helper: HelperManager
     @ObservationIgnored let sampler: any SystemSampling
     @ObservationIgnored let events: EventLogStore
+    @ObservationIgnored let diagnosticEvents: DiagnosticEventService
 
     private(set) var items: [DiagnosticItem] = []
     private(set) var powerLog: [PowerLogEvent] = []
@@ -32,9 +33,10 @@ import ThermikCore
     @ObservationIgnored private var installedControllers: (checked: Date, products: [String])?
 
     init(sensors: SensorStore, fans: FanStore, system: SystemStore, helper: HelperManager, sampler: any SystemSampling,
-         events: EventLogStore) {
+         events: EventLogStore, diagnosticEvents: DiagnosticEventService) {
         self.sensors = sensors; self.fans = fans; self.system = system; self.helper = helper; self.sampler = sampler
         self.events = events
+        self.diagnosticEvents = diagnosticEvents
     }
 
     func consume(_ tick: Tick) {
@@ -84,6 +86,10 @@ import ThermikCore
         let build = (info?["CFBundleVersion"] as? String).map { " (\($0))" } ?? ""
         return engine.report(items: items, machine: system.machine, inventory: sensors.inventory, appVersion: version + build)
             + DiagnosticsEngine.eventsMarkdown(events.events, limit: Self.reportEventCount)
+    }
+
+    func makeReportWithEventHistory() async throws -> String {
+        try await DiagnosticEventReport.withEventHistory(base: makeReport(), service: diagnosticEvents)
     }
 
     /// "Copy report" — the Markdown report on the general pasteboard.

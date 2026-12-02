@@ -346,7 +346,7 @@ struct ChartSeries: Identifiable, Sendable {
 }
 
 extension HistoryWindow {
-    var title: LocalizedStringKey { switch self { case .m5: "5 min"; case .m15: "15 min"; case .h1: "1 h"; case .h6: "6 h"; case .h24: "24 h" } }
+    var title: String { HistoryChartPresentation.rangeTitle(self) }
 }
 
 /// Hover state lives OUTSIDE the chart's inputs: writing it never re-evaluates the chart content.
@@ -389,13 +389,17 @@ struct LiveHistoryChart: View {
             ZStack {
                 if showsArea, let lead = series.first, let peak = lead.samples.map(\.value).max() {
                     // A single area under the primary series only — several get muddy.
-                    ChartPath(lead.samples, xDomain: x, yDomain: yDomain, interpolation: .monotone, baseline: yDomain.lowerBound)
-                        .fill(LinearGradient(colors: [lead.color.opacity(0.24), lead.color.opacity(0.0)], startPoint: .top, endPoint: .bottom)
-                            .in(s.areaRect(peak: Double(peak), baseline: yDomain.lowerBound)))
+                    ForEach(HistoryChartPresentation.lineSegments(lead.samples, window: window), id: \.self) { segment in
+                        ChartPath(segment, xDomain: x, yDomain: yDomain, interpolation: .monotone, baseline: yDomain.lowerBound)
+                            .fill(LinearGradient(colors: [lead.color.opacity(0.24), lead.color.opacity(0.0)], startPoint: .top, endPoint: .bottom)
+                                .in(s.areaRect(peak: Double(peak), baseline: yDomain.lowerBound)))
+                    }
                 }
                 ForEach(series) { ser in
-                    ChartPath(ser.samples, xDomain: x, yDomain: yDomain, interpolation: .monotone)   // smooth, never overshoots
-                        .stroke(ser.color, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                    ForEach(HistoryChartPresentation.lineSegments(ser.samples, window: window), id: \.self) { segment in
+                        ChartPath(segment, xDomain: x, yDomain: yDomain, interpolation: .monotone)
+                            .stroke(ser.color, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                    }
                 }
                 ForEach(thresholds, id: \.label) { th in
                     ChartPath.rule(y: th.celsius, xDomain: x, yDomain: yDomain)
@@ -432,7 +436,7 @@ struct LiveHistoryChart: View {
 
     /// Relative labels for short windows ("−4 min" … "now"), wall-clock for ≥ 6 h. Avoids the ambiguous "09:00" (mm:ss).
     static func axisLabel(_ d: Date, now: Date, window: HistoryWindow) -> String {
-        if window.rawValue >= HistoryWindow.h6.rawValue { return d.formatted(.dateTime.hour().minute()) }
+        if window.rawValue >= HistoryWindow.h6.rawValue { return HistoryChartPresentation.axisLabel(d, window: window) }
         let s = Int(now.timeIntervalSince(d).rounded())
         if s < 5 { return String(localized: "now") }
         if s >= 3600 {

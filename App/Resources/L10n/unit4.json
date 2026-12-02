@@ -25,5 +25,9 @@
   "macOS refused to register the helper: %@": {
     "ru": "macOS отказалась регистрировать помощник: %@",
     "comment": "%@ = technical error message from SMAppService"
-  }
+  },
+  "The helper could not return the fans to Auto. Fan control is disabled; retry the update.": "Помощнику не удалось вернуть вентиляторы в режим «Авто». Управление вентиляторами отключено; повторите обновление.",
+  "The helper update could not be verified: %@. Fan control is disabled; retry or reinstall the helper.": "Не удалось проверить обновление помощника: %@. Управление вентиляторами отключено; повторите попытку или переустановите помощника.",
+  "The installed helper build (%@) does not match this Thermik build (%@). Fan control is disabled; retry the update.": "Сборка установленного помощника (%1$@) не соответствует этой сборке Thermik (%2$@). Управление вентиляторами отключено; повторите обновление.",
+  "The installed helper protocol (%lld) is incompatible with this Thermik build (protocol %lld). Fan control is disabled; retry the update.": "Протокол установленного помощника (%1$lld) несовместим с этой сборкой Thermik (протокол %2$lld). Управление вентиляторами отключено; повторите обновление."
 }

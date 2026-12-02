@@ -4,7 +4,7 @@ import Foundation
 import Observation
 import ThermikCore
 
-@MainActor @Observable final class SettingsStore {
+@MainActor @Observable final class SettingsStore: DiagnosticEventSettingsProviding {
     enum Key {
         static let launchAtLogin = "general.launchAtLogin"
         static let updateInterval = "general.updateInterval"
@@ -26,7 +26,11 @@ import ThermikCore
         static let alertRules = "alerts.rules"
         static let alertSoundName = "alerts.soundName"
         static let alertsSnoozedUntil = "alerts.snoozedUntil"
+        static let profiles = "profiles.list"
         static let log = "log.config"
+        static let temperatureHistoryEnabled = TemperatureHistorySettings.enabledKey
+        static let diagnosticHistoryEnabled = DiagnosticEventSettings.enabledKey
+        static let automaticThermalSessionsEnabled = "sessions.automaticThermalSessionsEnabled"
         static let onboardingCompleted = "onboarding.completed"
         static let helperWanted = "helper.wanted"
         static let suppressHelperPrompt = "helper.suppressInstallPrompt"
@@ -39,7 +43,8 @@ import ThermikCore
         static let hottestExcludedGroups = "sensors.hottestExcludedGroups"
         static let all = [launchAtLogin, updateInterval, automaticallyCheckForUpdates, lastUpdateCheck, showDockIcon, temperatureUnit, language, animatedEffects, colorBlindScale,
                           popoverDensity, menuBar, sensorOverrides, showHiddenSensors, showRawKeys, driveTemperatures, fans,
-                          alertsEnabled, alertRules, alertSoundName, alertsSnoozedUntil, log, onboardingCompleted, helperWanted,
+                          alertsEnabled, alertRules, alertSoundName, alertsSnoozedUntil, profiles, log, temperatureHistoryEnabled, diagnosticHistoryEnabled,
+                          automaticThermalSessionsEnabled, onboardingCompleted, helperWanted,
                           suppressHelperPrompt, menuBarHintShown, hotKeys, allowFanControlFromLinks, colorScales,
                           hottestExcludedGroups]
     }
@@ -51,6 +56,10 @@ import ThermikCore
     /// True while `resetToDefaults()` copies the defaults back: nothing is written, so the keys stay absent and a
     /// later version's new defaults apply.
     @ObservationIgnored private var isRestoring = false
+    @ObservationIgnored private var temperatureHistoryObserver: (() -> Void)?
+    @ObservationIgnored private var diagnosticHistoryObserver: (() -> Void)?
+    @ObservationIgnored private var thermalSessionObserver: (() -> Void)?
+    @ObservationIgnored private var profilesResetObserver: (() -> Void)?
 
     // General
     var launchAtLogin: Bool { didSet { store(launchAtLogin, Key.launchAtLogin) } }
@@ -103,7 +112,30 @@ import ThermikCore
     var alertRules: [AlertRule] { didSet { encode(alertRules, Key.alertRules) } }
     var alertSoundName: String? { didSet { store(alertSoundName, Key.alertSoundName) } }
     var alertsSnoozedUntil: Date? { didSet { store(alertsSnoozedUntil, Key.alertsSnoozedUntil) } }
+    // Profiles
+    var profiles: [ThermikProfile] {
+        get { Self.decode([ThermikProfile].self, defaults, Key.profiles) ?? [] }
+        set { encode(newValue, Key.profiles) }
+    }
     // Logging
+    var temperatureHistoryEnabled: Bool {
+        didSet {
+            store(temperatureHistoryEnabled, Key.temperatureHistoryEnabled)
+            temperatureHistoryObserver?()
+        }
+    }
+    var diagnosticHistoryEnabled: Bool {
+        didSet {
+            store(diagnosticHistoryEnabled, Key.diagnosticHistoryEnabled)
+            diagnosticHistoryObserver?()
+        }
+    }
+    var automaticThermalSessionsEnabled: Bool {
+        didSet {
+            store(automaticThermalSessionsEnabled, Key.automaticThermalSessionsEnabled)
+            thermalSessionObserver?()
+        }
+    }
     var log: LogConfig { didSet { encode(log, Key.log) } }
     // Onboarding / helper
     var onboardingCompleted: Bool { didSet { store(onboardingCompleted, Key.onboardingCompleted) } }
@@ -112,37 +144,78 @@ import ThermikCore
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        launchAtLogin = defaults.object(forKey: Key.launchAtLogin) as? Bool ?? true
-        automaticallyCheckForUpdates = defaults.object(forKey: Key.automaticallyCheckForUpdates) as? Bool ?? false
-        lastUpdateCheck = defaults.object(forKey: Key.lastUpdateCheck) as? Date
-        let interval = defaults.object(forKey: Key.updateInterval) as? Double ?? 2
-        updateInterval = Self.updateIntervals.contains(interval) ? interval : Self.nearestInterval(interval)
-        showDockIconWhileWindowOpen = defaults.object(forKey: Key.showDockIcon) as? Bool ?? true
-        temperatureUnit = TemperatureUnitPreference(rawValue: defaults.string(forKey: Key.temperatureUnit) ?? "") ?? .system
-        language = LanguagePreference(rawValue: defaults.string(forKey: Key.language) ?? "") ?? .system
-        hotKeys = Self.decode([String: HotKeyCombo].self, defaults, Key.hotKeys) ?? [:]
-        allowFanControlFromLinks = defaults.bool(forKey: Key.allowFanControlFromLinks)
-        animatedEffects = defaults.object(forKey: Key.animatedEffects) as? Bool ?? true
-        colorBlindScale = defaults.object(forKey: Key.colorBlindScale) as? Bool ?? false
-        popoverDensity = PopoverDensity(rawValue: defaults.string(forKey: Key.popoverDensity) ?? "") ?? .regular
-        colorScales = Self.decode([String: [Double]].self, defaults, Key.colorScales) ?? [:]
-        menuBar = Self.decode(MenuBarConfig.self, defaults, Key.menuBar) ?? MenuBarConfig()
-        menuBarHintShown = defaults.bool(forKey: Key.menuBarHintShown)
-        sensorOverrides = Self.decode([String: SensorOverride].self, defaults, Key.sensorOverrides) ?? [:]
-        showHiddenSensors = defaults.bool(forKey: Key.showHiddenSensors)
-        showRawKeys = defaults.bool(forKey: Key.showRawKeys)
-        driveTemperatures = defaults.object(forKey: Key.driveTemperatures) as? Bool ?? true
-        hottestExcludedGroups = Set((defaults.stringArray(forKey: Key.hottestExcludedGroups) ?? []).compactMap(SensorGroup.init(rawValue:)))
-        fans = Self.decode(FanUserConfig.self, defaults, Key.fans) ?? FanUserConfig()
-        alertsEnabled = defaults.object(forKey: Key.alertsEnabled) as? Bool ?? true
-        alertRules = Self.decode([AlertRule].self, defaults, Key.alertRules) ?? AlertRule.defaultRules
-        alertSoundName = defaults.string(forKey: Key.alertSoundName)
-        alertsSnoozedUntil = defaults.object(forKey: Key.alertsSnoozedUntil) as? Date
-        log = Self.decode(LogConfig.self, defaults, Key.log) ?? LogConfig()
-        onboardingCompleted = defaults.bool(forKey: Key.onboardingCompleted)
-        helperWanted = defaults.bool(forKey: Key.helperWanted)
-        suppressHelperPrompt = defaults.bool(forKey: Key.suppressHelperPrompt)
+        let general = Self.readGeneralSettings(from: defaults); (launchAtLogin, automaticallyCheckForUpdates,
+            lastUpdateCheck, updateInterval, showDockIconWhileWindowOpen, temperatureUnit, language, hotKeys, allowFanControlFromLinks) = general
+        let appearance = Self.readAppearanceSettings(from: defaults)
+        (animatedEffects, colorBlindScale, popoverDensity, colorScales, menuBar, menuBarHintShown) = appearance
+        let engine = Self.readEngineSettings(from: defaults); (sensorOverrides, showHiddenSensors, showRawKeys,
+            driveTemperatures, hottestExcludedGroups, fans, alertsEnabled, alertRules, alertSoundName, alertsSnoozedUntil) = engine
+        let persistence = Self.readPersistenceSettings(from: defaults)
+        (temperatureHistoryEnabled, diagnosticHistoryEnabled, automaticThermalSessionsEnabled, log,
+         onboardingCompleted, helperWanted, suppressHelperPrompt) = persistence
         ThermalScaleOverrides.apply(colorScales)          // didSet does not run in init
+    }
+
+    func setTemperatureHistoryObserver(_ observer: @escaping () -> Void) {
+        temperatureHistoryObserver = observer
+    }
+
+    func setDiagnosticHistoryObserver(_ observer: @escaping () -> Void) {
+        diagnosticHistoryObserver = observer
+    }
+
+    func setThermalSessionObserver(_ observer: @escaping () -> Void) {
+        thermalSessionObserver = observer
+    }
+
+    func setProfilesResetObserver(_ observer: @escaping () -> Void) {
+        profilesResetObserver = observer
+    }
+
+    private static func readGeneralSettings(from defaults: UserDefaults)
+            -> (Bool, Bool, Date?, Double, Bool, TemperatureUnitPreference, LanguagePreference, [String: HotKeyCombo], Bool) {
+        let launchAtLogin = defaults.object(forKey: Key.launchAtLogin) as? Bool ?? true
+        let automaticallyCheck = defaults.object(forKey: Key.automaticallyCheckForUpdates) as? Bool ?? false
+        let lastUpdateCheck = defaults.object(forKey: Key.lastUpdateCheck) as? Date
+        let interval = defaults.object(forKey: Key.updateInterval) as? Double ?? 2
+        let updateInterval = updateIntervals.contains(interval) ? interval : nearestInterval(interval)
+        let showDockIcon = defaults.object(forKey: Key.showDockIcon) as? Bool ?? true
+        let temperatureUnit = TemperatureUnitPreference(rawValue: defaults.string(forKey: Key.temperatureUnit) ?? "") ?? .system
+        let language = LanguagePreference(rawValue: defaults.string(forKey: Key.language) ?? "") ?? .system
+        return (launchAtLogin, automaticallyCheck, lastUpdateCheck, updateInterval, showDockIcon, temperatureUnit, language,
+                decode([String: HotKeyCombo].self, defaults, Key.hotKeys) ?? [:], defaults.bool(forKey: Key.allowFanControlFromLinks))
+    }
+
+    private static func readAppearanceSettings(from defaults: UserDefaults)
+            -> (Bool, Bool, PopoverDensity, [String: [Double]], MenuBarConfig, Bool) {
+        let animated = defaults.object(forKey: Key.animatedEffects) as? Bool ?? true
+        let colorBlind = defaults.object(forKey: Key.colorBlindScale) as? Bool ?? false
+        let density = PopoverDensity(rawValue: defaults.string(forKey: Key.popoverDensity) ?? "") ?? .regular
+        let colorScales = decode([String: [Double]].self, defaults, Key.colorScales) ?? [:]
+        let menuBar = decode(MenuBarConfig.self, defaults, Key.menuBar) ?? MenuBarConfig()
+        return (animated, colorBlind, density, colorScales, menuBar, defaults.bool(forKey: Key.menuBarHintShown))
+    }
+
+    private static func readEngineSettings(from defaults: UserDefaults)
+            -> ([String: SensorOverride], Bool, Bool, Bool, Set<SensorGroup>, FanUserConfig, Bool, [AlertRule], String?, Date?) {
+        let overrides = decode([String: SensorOverride].self, defaults, Key.sensorOverrides) ?? [:]
+        let showHidden = defaults.bool(forKey: Key.showHiddenSensors), showRaw = defaults.bool(forKey: Key.showRawKeys)
+        let driveTemperatures = defaults.object(forKey: Key.driveTemperatures) as? Bool ?? true
+        let excluded = Set((defaults.stringArray(forKey: Key.hottestExcludedGroups) ?? []).compactMap(SensorGroup.init(rawValue:)))
+        let fans = decode(FanUserConfig.self, defaults, Key.fans) ?? FanUserConfig()
+        let alertsEnabled = defaults.object(forKey: Key.alertsEnabled) as? Bool ?? true
+        let rules = decode([AlertRule].self, defaults, Key.alertRules) ?? AlertRule.defaultRules
+        return (overrides, showHidden, showRaw, driveTemperatures, excluded, fans, alertsEnabled, rules,
+                defaults.string(forKey: Key.alertSoundName), defaults.object(forKey: Key.alertsSnoozedUntil) as? Date)
+    }
+
+    private static func readPersistenceSettings(from defaults: UserDefaults) -> (Bool, Bool, Bool, LogConfig, Bool, Bool, Bool) {
+        let history = TemperatureHistorySettings.isEnabled(in: defaults)
+        let diagnosticHistory = DiagnosticEventSettings.isEnabled(in: defaults)
+        let automaticSessions = defaults.object(forKey: Key.automaticThermalSessionsEnabled) as? Bool ?? false
+        let log = decode(LogConfig.self, defaults, Key.log) ?? LogConfig()
+        return (history, diagnosticHistory, automaticSessions, log, defaults.bool(forKey: Key.onboardingCompleted),
+                defaults.bool(forKey: Key.helperWanted), defaults.bool(forKey: Key.suppressHelperPrompt))
     }
 
     // MARK: Derived
@@ -189,11 +262,13 @@ import ThermikCore
         restoreSensorSettings(from: fresh)
         restoreFanAndAlertSettings(from: fresh)
         restoreLoggingAndHelperSettings(from: fresh)
+        profilesResetObserver?()
     }
 
     private func clearPersistedSettings() {
         for key in Key.all { defaults.removeObject(forKey: key) }
         for key in Self.viewOwnedKeys { defaults.removeObject(forKey: key) }
+        DiagnosticEventSettings.reset(in: defaults)
         defaults.removeObject(forKey: "AppleLanguages")
     }
 
@@ -235,6 +310,9 @@ import ThermikCore
     }
 
     private func restoreLoggingAndHelperSettings(from fresh: SettingsStore) {
+        temperatureHistoryEnabled = fresh.temperatureHistoryEnabled
+        diagnosticHistoryEnabled = fresh.diagnosticHistoryEnabled
+        automaticThermalSessionsEnabled = fresh.automaticThermalSessionsEnabled
         log = fresh.log
         onboardingCompleted = fresh.onboardingCompleted
         helperWanted = fresh.helperWanted

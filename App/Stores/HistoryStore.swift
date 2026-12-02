@@ -1,11 +1,12 @@
-// HistoryStore.swift — Thermik (MIT). Raw 15-minute samples and 10-second buckets for 24 hours.
-// In-memory only (SPEC §2.8; on-disk history is P2). Two tiers per series:
+// HistoryStore.swift — Thermik (MIT). Live raw/10-second tiers plus bounded completed persistent queries.
+// Two live tiers per series:
 //   raw      every recorded tick (Sample, 16 B), the newest 900 (= 15 min at 1 s)
 //   buckets  10 s min/avg/max, 24 h (8 640) for aggregates, fans, power, usage, pressure and pinned sensors,
 //            6 h (2 160) for other sensors
+// Persistent reads add only requested series/ranges; the store never hydrates the full on-disk history.
 // Rings grow on demand, so memory follows the actual history (≈ 10–13 MB after 24 h with every sensor recorded).
-// Gaps are real: a gated or unsampled sensor gets no sample, never a 0. Charts split a line where Δt exceeds
-// 3 × the median spacing (`HistoryStore.segments(_:)`).
+// Gaps are real: a gated or unsampled sensor gets no sample, never a 0. Charts split at the range-aware expected
+// spacing or 3 × the median spacing, whichever is smaller (`HistoryStore.segments(_:)`).
 import Foundation
 import Observation
 import ThermikCore
@@ -17,6 +18,8 @@ import ThermikCore
     /// redraw at these rates instead of on every tick (`chartRevision(for:)`).
     private(set) var sparklineRevision: UInt64 = 0
     private(set) var longWindowRevision: UInt64 = 0
+    private(set) var persistentRevision: UInt64 = 0
+    private(set) var persistentRequestRevision: UInt64 = 0
     @ObservationIgnored private var sparklineBumpedAt = Date.distantPast
     @ObservationIgnored private var longWindowBumpedAt = Date.distantPast
     @ObservationIgnored private weak var sensors: SensorStore?
@@ -25,6 +28,10 @@ import ThermikCore
     @ObservationIgnored private var series: [SeriesID: SeriesHistory] = [:]
     @ObservationIgnored private var sparklineCache: [SparklineKey: [Float]] = [:]
     @ObservationIgnored private var sparklineCacheRevision: UInt64 = 0
+    @ObservationIgnored private var persistentCache: PersistentHistoryQueryCache?
+    @ObservationIgnored private weak var persistentRecorder: TemperatureHistoryService?
+    @ObservationIgnored private var persistentUsageBytes: Int?
+    @ObservationIgnored private let now: @Sendable () -> Date
 
     enum Tier {
         static let rawRetention: TimeInterval = 900
@@ -34,14 +41,45 @@ import ThermikCore
         static let shortBucketCapacity = 2_160             // 6 h
         static let sparklineWindow: TimeInterval = 300     // 5 min
         static let sparklineRefresh: TimeInterval = 5      // ≈ one sparkline point (300 s / 54 pt)
-        static let longWindowRefresh: TimeInterval = 30    // well under one plotted column of a 6 h / 24 h chart
+        static let longWindowRefresh: TimeInterval = 30    // well under one plotted column of every envelope chart
     }
 
     private struct SparklineKey: Hashable { let id: SeriesID; let points: Int }
 
-    init(sensors: SensorStore) { self.sensors = sensors }
+    init(sensors: SensorStore, now: @escaping @Sendable () -> Date = Date.init) {
+        self.sensors = sensors
+        self.now = now
+    }
     /// Wired by AppEnvironment (fan rpm/target series; cpu/gpu usage and pressure series).
     func attach(fans: FanStore, system: SystemStore) { self.fans = fans; self.system = system }
+
+    func attachPersistentHistory(repository: any PersistentHistoryQuerying, recorder: TemperatureHistoryService,
+                                 now: @escaping @Sendable () -> Date = Date.init) {
+        persistentCache = PersistentHistoryQueryCache(repository: repository, now: now)
+        persistentRecorder = recorder
+        recorder.setWriteRevisionObserver { [weak self] revision in self?.persistentHistoryChanged(revision: revision) }
+    }
+
+    func loadPersistent(ids: [SeriesID], window: HistoryWindow) async {
+        _ = try? await queryPersistent(ids: ids, window: window, through: now())
+    }
+
+    func persistentUsage() async -> Int? {
+        let usage = await persistentRecorder?.usage()
+        persistentUsageBytes = usage
+        return usage
+    }
+
+    @discardableResult
+    func deleteSavedTemperatureHistory() async -> TemperatureHistoryDeletionResult? {
+        await persistentRecorder?.deleteSavedHistory()
+    }
+
+    private func persistentHistoryChanged(revision: UInt64) {
+        persistentCache?.invalidate(revision: revision)
+        persistentRequestRevision &+= 1
+        persistentRevision &+= 1
+    }
 
     // MARK: Recording
 
@@ -113,12 +151,12 @@ import ThermikCore
     }
 
     /// Refresh hook for a chart of `window`: every tick for 5 min, every 5 s for 15 min and 1 h (≥ one plotted point),
-    /// every 30 s for 6 h / 24 h.
+    /// every 30 s for 6 h / 24 h / 7 d / 30 d.
     func chartRevision(for window: HistoryWindow) -> UInt64 {
         switch window {
         case .m5: revision
         case .m15, .h1: sparklineRevision
-        case .h6, .h24: longWindowRevision
+        case .h6, .h24, .d7, .d30: longWindowRevision
         }
     }
 
@@ -133,20 +171,51 @@ import ThermikCore
 
     // MARK: Queries
 
+    func sessionPreRoll(ids: [SeriesID], start: Date) -> [ThermalSessionSample] {
+        let cutoff = start.addingTimeInterval(-120)
+        var grouped: [Date: [SeriesID: Double]] = [:]
+        for id in ids { addSessionPreRoll(id, cutoff: cutoff, start: start, to: &grouped) }
+        return grouped.map { ThermalSessionSample(date: $0.key, values: $0.value) }.sorted { $0.date < $1.date }
+    }
+
+    private func addSessionPreRoll(_ id: SeriesID, cutoff: Date, start: Date,
+                                   to grouped: inout [Date: [SeriesID: Double]]) {
+        guard let history = series[id] else { return }
+        let index = history.raw.lowerBound(cutoff.timeIntervalSinceReferenceDate) { $0.time.timeIntervalSinceReferenceDate }
+        for sample in history.raw.elements(from: index) where sample.time < start {
+            grouped[sample.time, default: [:]][id] = Double(sample.value)
+        }
+    }
+
     /// Time-ordered samples within `window`, LTTB-downsampled to ≤ maxPoints. Windows ≤ 15 min read the raw tier;
     /// longer ones read bucket averages, then the raw tier for its span.
     func samples(_ id: SeriesID, window: HistoryWindow, maxPoints: Int) -> [Sample] {
-        guard maxPoints > 0, let s = series[id] else { return [] }
-        return Self.downsample(merged(s, window: window), maxPoints: maxPoints)
+        guard maxPoints > 0 else { return [] }
+        let live = series[id].map { merged($0, window: window) } ?? []
+        let restored = persistentBuckets(id, window: window)
+        let merged = TemperatureHistoryMerge.samples(persistent: restored, live: live)
+        return Self.downsample(merged, maxPoints: maxPoints)
     }
 
-    /// Min/avg/max buckets (6 h / 24 h views), ≤ columns.
+    /// Min/avg/max buckets (envelope views from 6 h through 30 d), ≤ columns.
     func buckets(_ id: SeriesID, window: HistoryWindow, columns: Int) -> [Bucket] {
-        guard columns > 0, let s = series[id] else { return [] }
-        let now = Date().timeIntervalSinceReferenceDate
-        let cells = self.cells(s, window: window, now: now)
+        guard columns > 0 else { return [] }
+        let now = self.now().timeIntervalSinceReferenceDate
+        let cells = mergedCells(id, window: window, now: now)
         guard !cells.isEmpty else { return [] }
         return columnCells(cells, window: window, columns: columns, now: now).compactMap { $0?.bucket }
+    }
+
+    private func mergedCells(_ id: SeriesID, window: HistoryWindow, now: TimeInterval) -> [Cell] {
+        let live = series[id].map { cells($0, window: window, now: now) } ?? []
+        let merged = TemperatureHistoryMerge.buckets(persistent: persistentBuckets(id, window: window), live: live.map(\.bucket))
+        return merged.map(Cell.init)
+    }
+
+    private func persistentBuckets(_ id: SeriesID, window: HistoryWindow) -> [TemperatureBucket] {
+        let end = now(), start = end.addingTimeInterval(-window.rawValue)
+        let cached = persistentCache?.buckets(for: id, window: window) ?? []
+        return cached.filter { $0.start >= start && $0.start <= end }
     }
 
     private func columnCells(_ cells: [Cell], window: HistoryWindow, columns: Int, now: TimeInterval) -> [Cell?] {
@@ -187,26 +256,37 @@ import ThermikCore
     }
 
     private func makeSparkline(_ history: SeriesHistory, points: Int) -> [Float] {
-        let start = Date().timeIntervalSinceReferenceDate - Tier.sparklineWindow
+        let start = now().timeIntervalSinceReferenceDate - Tier.sparklineWindow
         let raw = history.raw.elements(from: history.raw.lowerBound(start) { $0.time.timeIntervalSinceReferenceDate })
         return Self.downsample(raw, maxPoints: points).map(\.value)
     }
 
     func stats(_ id: SeriesID, window: HistoryWindow) -> SeriesStats? {
-        guard let s = series[id] else { return nil }
-        let cells = self.cells(s, window: window, now: Date().timeIntervalSinceReferenceDate)
-        guard var total = cells.first else { return nil }
-        for c in cells.dropFirst() { total.merge(c) }
-        return SeriesStats(min: total.min, avg: Float(total.sum / Double(total.n)), max: total.max, count: total.n)
+        let live = series[id].map { cells($0, window: window, now: now().timeIntervalSinceReferenceDate) } ?? []
+        return TemperatureHistoryMerge.stats(persistent: persistentBuckets(id, window: window), live: live.map(\.bucket))
     }
 
     /// CSV export of a time range (raw samples for ≤ 15 min, 10 s bucket averages before that).
     /// `timestamp,<series…>` with ISO 8601 local-offset times and "." decimals; one row per distinct time.
-    func exportCSV(_ ids: [SeriesID], window: HistoryWindow) -> Data {
-        let (iso, columns) = exportColumns(ids, window: window)
+    func exportCSV(_ ids: [SeriesID], window: HistoryWindow) async throws -> Data {
+        let end = now()
+        let persistent = try await freshPersistent(ids: ids, window: window, through: end)
+        let (iso, columns) = exportColumns(ids, window: window, persistent: persistent, through: end)
         let rows = csvRows(columns)
         let header = (["timestamp"] + columns.map(\.key)).joined(separator: ",") + "\n"
         return Data((header + csvBody(rows, iso: iso)).utf8)
+    }
+
+    private func queryPersistent(ids: [SeriesID], window: HistoryWindow, through end: Date) async throws -> PersistentHistoryQueryCache.Result {
+        guard let persistentCache else { return [:] }
+        let result = try await persistentCache.load(ids: ids, window: window, through: end)
+        persistentRevision &+= 1
+        return result
+    }
+
+    private func freshPersistent(ids: [SeriesID], window: HistoryWindow, through end: Date) async throws -> PersistentHistoryQueryCache.Result {
+        guard let persistentCache else { return [:] }
+        return try await persistentCache.fresh(ids: ids, window: window, through: end)
     }
 
     private func csvRows(_ columns: [(key: String, samples: [Sample])]) -> [Date: [String?]] {
@@ -225,25 +305,40 @@ import ThermikCore
         return csv
     }
 
-    func exportJSON(_ ids: [SeriesID], window: HistoryWindow) -> Data {
-        let (iso, columns) = exportColumns(ids, window: window)
-        let file = HistoryExport(app: "Thermik", format: 1, generated: iso.string(from: Date()), windowSeconds: window.rawValue,
-                                 series: columns.map { c in
-                                     HistoryExport.Series(id: c.key, samples: c.samples.map {
-                                         HistoryExport.Point(t: iso.string(from: $0.time), v: (Double($0.value) * 100).rounded() / 100)
-                                     })
-                                 })
+    func exportJSON(_ ids: [SeriesID], window: HistoryWindow) async throws -> Data {
+        let end = now()
+        let persistent = try await freshPersistent(ids: ids, window: window, through: end)
+        let (iso, columns) = exportColumns(ids, window: window, persistent: persistent, through: end)
+        return encodeExport(makeExport(columns, window: window, iso: iso))
+    }
+
+    private func makeExport(_ columns: [(key: String, samples: [Sample])], window: HistoryWindow,
+                            iso: ISO8601DateFormatter) -> HistoryExport {
+        HistoryExport(app: "Thermik", format: 1, generated: iso.string(from: now()), windowSeconds: window.rawValue,
+                      series: columns.map { c in
+                          HistoryExport.Series(id: c.key, samples: c.samples.map {
+                              HistoryExport.Point(t: iso.string(from: $0.time), v: (Double($0.value) * 100).rounded() / 100)
+                          })
+                      })
+    }
+
+    private func encodeExport(_ file: HistoryExport) -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return (try? encoder.encode(file)) ?? Data()
     }
 
-    private func exportColumns(_ ids: [SeriesID], window: HistoryWindow)
+    private func exportColumns(_ ids: [SeriesID], window: HistoryWindow, persistent: PersistentHistoryQueryCache.Result,
+                               through end: Date)
         -> (iso: ISO8601DateFormatter, columns: [(key: String, samples: [Sample])]) {
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime]
         iso.timeZone = .current
-        let columns = ids.map { id in (key: id.exportKey, samples: series[id].map { merged($0, window: window) } ?? []) }
+        let columns = ids.map { id in
+            let live = series[id].map { merged($0, window: window, through: end) } ?? []
+            let samples = TemperatureHistoryMerge.samples(persistent: persistent[id] ?? [], live: live)
+            return (key: id.exportKey, samples: samples)
+        }
         return (iso, columns)
     }
 
@@ -257,13 +352,13 @@ import ThermikCore
 
     // MARK: Helpers for charts and diagnostics
 
-    /// Splits a time-ordered series where Δt > `gapFactor` × the median spacing (SPEC §2.8: start a new `series:`
-    /// value per segment so Swift Charts does not draw a line across a gap).
-    nonisolated static func segments(_ samples: [Sample], gapFactor: Double = 3) -> [[Sample]] {
-        guard samples.count > 2 else { return samples.isEmpty ? [] : [samples] }
+    /// Splits at the smaller of the range-aware maximum and `gapFactor` × median spacing, so a sparse outlier
+    /// cannot become its own median justification (SPEC §2.8: start a new `series:` value per segment).
+    nonisolated static func segments(_ samples: [Sample], gapFactor: Double = 3, maximumGap: Double = .infinity) -> [[Sample]] {
+        guard samples.count > 1 else { return samples.isEmpty ? [] : [samples] }
         let gaps = sampleGaps(samples)
         let median = gaps.sorted()[gaps.count / 2]
-        let limit = Swift.max(median, 0.001) * gapFactor
+        let limit = Swift.min(maximumGap, Swift.max(median, 0.001) * gapFactor)
         return splitSamples(samples, gaps: gaps, limit: limit)
     }
 
@@ -285,25 +380,42 @@ import ThermikCore
 
     /// One line per tier for the log / DEBUG "Dump History Stats".
     func debugSummary() -> String {
-        var raw = 0, buckets = 0
-        for s in series.values { raw += s.raw.count; buckets += s.buckets.count }
-        let bytes = raw * MemoryLayout<Sample>.stride + buckets * MemoryLayout<StoredBucket>.stride
+        let counts = liveCounts()
         let cpu = SeriesID.aggregate(.cpuAverage)
-        return "series=\(series.count) raw=\(raw) buckets=\(buckets) ≈\(String(format: "%.1f", Double(bytes) / 1_048_576)) MB; "
+        return "series=\(series.count) raw=\(counts.raw) buckets=\(counts.buckets) ≈\(String(format: "%.1f", Double(counts.bytes) / 1_048_576)) MB; "
+            + storageSummary(liveBytes: counts.bytes) + "; "
             + "cpuAverage: samples(5 min)=\(samples(cpu, window: .m5, maxPoints: .max).count) "
             + "samples(1 h)=\(samples(cpu, window: .h1, maxPoints: .max).count) sparkline(60)=\(sparkline(cpu, points: 60).count) "
             + "stats(15 min)=\(stats(cpu, window: .m15).map { String(format: "%.1f/%.1f/%.1f", $0.min, $0.avg, $0.max) + " n=\($0.count)" } ?? "—")"
+    }
+
+    private func liveCounts() -> (raw: Int, buckets: Int, bytes: Int) {
+        var raw = 0, buckets = 0
+        for s in series.values { raw += s.raw.count; buckets += s.buckets.count }
+        let bytes = raw * MemoryLayout<Sample>.stride + buckets * MemoryLayout<StoredBucket>.stride
+        return (raw, buckets, bytes)
+    }
+
+    private func storageSummary(liveBytes: Int) -> String {
+        let persistent = persistentUsageBytes.map { String($0) } ?? "unknown"
+        return "liveMemoryBytes=\(liveBytes) persistentBytes=\(persistent) cachedQueryBytes=\(persistentCache?.byteCount ?? 0)"
     }
 
     // MARK: Private
 
     /// Raw samples for ≤ 15 min windows; older 10 s bucket averages (bucket midpoints) before the raw span.
     private func merged(_ s: SeriesHistory, window: HistoryWindow) -> [Sample] {
-        let start = Date().timeIntervalSinceReferenceDate - window.rawValue
+        merged(s, window: window, through: now())
+    }
+
+    private func merged(_ s: SeriesHistory, window: HistoryWindow, through end: Date) -> [Sample] {
+        let start = end.timeIntervalSinceReferenceDate - window.rawValue
         let raw = s.raw.elements(from: s.raw.lowerBound(start) { $0.time.timeIntervalSinceReferenceDate })
-        guard window.rawValue > Tier.rawRetention else { return raw }
-        let rawStart = raw.first?.time.timeIntervalSinceReferenceDate ?? .infinity
-        return bucketSamples(s, from: start, before: rawStart, rawCount: raw.count) + raw
+        let live = raw.filter { $0.time <= end }
+        guard window.rawValue > Tier.rawRetention else { return live }
+        let rawStart = live.first?.time.timeIntervalSinceReferenceDate ?? .infinity
+        let older = bucketSamples(s, from: start, before: rawStart, rawCount: live.count)
+        return (older + live).filter { $0.time <= end }
     }
 
     private func bucketSamples(_ history: SeriesHistory, from start: Double, before rawStart: Double, rawCount: Int) -> [Sample] {
@@ -473,9 +585,18 @@ private struct Cell {
     var min: Float, max: Float
     var sum: Double
     var n: Int
+    init(_ bucket: Bucket) {
+        t = bucket.time.timeIntervalSinceReferenceDate
+        min = bucket.min; max = bucket.max
+        sum = Double(bucket.avg) * Double(bucket.count); n = bucket.count
+    }
+    init(t: Double, min: Float, max: Float, sum: Double, n: Int) {
+        self.t = t; self.min = min; self.max = max; self.sum = sum; self.n = n
+    }
     mutating func merge(_ o: Cell) { min = Swift.min(min, o.min); max = Swift.max(max, o.max); sum += o.sum; n += o.n }
     var bucket: Bucket {
-        Bucket(time: Date(timeIntervalSinceReferenceDate: t), min: min, avg: Float(sum / Double(Swift.max(n, 1))), max: max)
+        Bucket(time: Date(timeIntervalSinceReferenceDate: t), min: min, avg: Float(sum / Double(Swift.max(n, 1))),
+               max: max, count: n)
     }
 }
 
@@ -487,20 +608,4 @@ private struct HistoryExport: Encodable {
     let generated: String
     let windowSeconds: Double
     let series: [Series]
-}
-
-extension SeriesID {
-    /// Stable machine key for exports and logs ("smc:Tp01", "aggregate:cpuAverage", "fan0_rpm", "power:systemTotal").
-    var exportKey: String {
-        switch self {
-        case .sensor(let id): id.description
-        case .aggregate(let k): "aggregate:\(k.rawValue)"
-        case .fanRPM(let i): "fan\(i)_rpm"
-        case .fanTarget(let i): "fan\(i)_target"
-        case .power(let c): "power:\(c.rawValue)"
-        case .cpuUsage: "cpu_usage"
-        case .gpuUsage: "gpu_usage"
-        case .pressure: "thermal_pressure"
-        }
-    }
 }

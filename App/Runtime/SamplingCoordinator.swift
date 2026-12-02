@@ -9,10 +9,12 @@
 //              (≈ 30–40 on M4 Max); every listed sensor while the popover / Overview / Sensors page is visible (≈ 85)
 //   readers    thermal pressure every tick; CPU/GPU load every tick on the System page, else 5 s; memory 2 s / 10 s;
 //              battery 5 s (every tick on the Battery page, 60 s retries on desktops); power sources on IOPS
-//              notifications + 30 s; IOReport only on the System page; NVMe SMART 60 s; system_profiler 6 h; boot
-//              history at launch and after wake. The CSV log keeps usage / IOReport power per tick while UI is visible.
+//              notifications + 30 s; IOReport on the System page or active capture; NVMe SMART 60 s; system_profiler 6 h;
+//              boot history at launch/wake. Active capture adds top-five processes every 10 s without changing cadence.
+//              The CSV log keeps usage / IOReport power per tick while UI is visible.
 // The interval is re-read before every sleep. A change that needs fresher data (popover opened) wakes the sleep and
-// ticks at once; the loop never bursts to catch up after a stall. Per-tick timings: category "sampling", .debug.
+// ticks at once; the loop never bursts to catch up after a stall. Per-tick timings feed the in-memory
+// PerformanceStore and category "sampling", .debug; self CPU/memory reads are cadence-limited by the store.
 import Foundation
 import os
 import ThermikCore
@@ -51,8 +53,9 @@ import ThermikCore
     private var slowInFlight: SlowDataRequest = []
     private var lastAppleBatteryHealth: ContinuousClock.Instant?
     private var lastNVMe: ContinuousClock.Instant?
+    private var lastCaptureRevision: UInt64 = 0
 
-    private enum Reader: Hashable { case cpu, memory, battery, powerSources }
+    private enum Reader: Hashable { case cpu, memory, battery, powerSources, processes }
 
     /// Fast cadence while something is watched or the fans are driven.
     static let fastInterval: TimeInterval = 1
@@ -191,12 +194,22 @@ import ThermikCore
         let allVisible: Bool
         let sensor: SampleRequest
         let system: SystemSampleRequest
+        let processes: ThermalSessionProcessRequest?
+        let additionalCSVReaders: Int
+        let additionalSessionReaders: Int
+    }
+
+    private struct ReaderRequests {
+        let system: SystemSampleRequest
+        let additionalCSV: Int
+        let additionalSessions: Int
     }
 
     private struct TickSample {
         let requests: TickRequests
         let frame: SensorFrame
         let system: SystemFrame
+        let topProcesses: [ProcessCPU]?
         let sampled: ContinuousClock.Instant
     }
 
@@ -262,20 +275,57 @@ import ThermikCore
     private func sample(at start: ContinuousClock.Instant, nominal: TimeInterval) async -> TickSample {
         let requests = makeRequests(at: start)
         let sensorSampler = env.sensorSampler, systemSampler = env.systemSampler
-        async let frameResult = sensorSampler.sample(requests.sensor)
-        async let systemResult = systemSampler.sample(requests.system)
-        let frame = await frameResult
-        var system = await systemResult
+        async let frame = sensorSampler.sample(requests.sensor)
+        async let system = systemSampler.sample(requests.system)
+        async let processes = sampleProcesses(requests.processes, sampler: systemSampler)
+        return await assembleSample(requests: requests, frame: frame, system: system, processes: processes, nominal: nominal)
+    }
+
+    private func sampleProcesses(_ request: ThermalSessionProcessRequest?,
+                                 sampler: any SystemSampling) async -> [ProcessCPU]? {
+        guard let request else { return nil }
+        return await sampler.topProcesses(limit: request.limit)
+    }
+
+    private func assembleSample(requests: TickRequests, frame: SensorFrame, system: SystemFrame,
+                                processes: [ProcessCPU]?, nominal: TimeInterval) -> TickSample {
+        var system = system
         discardStaleSoC(in: &system, nominal: nominal)
         let sampled = clock.now
-        return TickSample(requests: requests, frame: frame, system: system, sampled: sampled)
+        return TickSample(requests: requests, frame: frame, system: system, topProcesses: processes, sampled: sampled)
     }
 
     private func makeRequests(at start: ContinuousClock.Instant) -> TickRequests {
         let (ids, allVisible) = sensorRequest()
         let request = SampleRequest(sensorIDs: ids, components: env.fans.hasFans ? [.fans, .power] : [.power])
-        let systemRequest = self.systemRequest(at: start)
-        return TickRequests(ids: ids, allVisible: allVisible, sensor: request, system: systemRequest)
+        let processes = sessionProcessRequest(at: start)
+        let readers = readerRequests(at: start, processes: processes)
+        return TickRequests(ids: ids, allVisible: allVisible, sensor: request, system: readers.system,
+            processes: processes, additionalCSVReaders: readers.additionalCSV,
+            additionalSessionReaders: readers.additionalSessions)
+    }
+
+    private func readerRequests(at start: ContinuousClock.Instant,
+                                processes: ThermalSessionProcessRequest?) -> ReaderRequests {
+        let nonCSV = nonCSVSystemRequest(at: start), csvRequest = csvReaderRequest()
+        var actual = nonCSV.union(csvRequest)
+        let csv = additionalCSVReaderCount(actual: actual, logging: csvRequest, nonCSV: nonCSV)
+        let session = ThermalSessionSamplingPolicy.systemReaders(capturing: env.thermalSessions.needsSessionSampling)
+        let systemSessions = AdditionalReaderBudget.sessions(actual: actual.union(session), session: session, existing: actual)
+        let sessions = systemSessions + (processes == nil ? 0 : 1)
+        actual.formUnion(session)
+        return ReaderRequests(system: actual, additionalCSV: csv, additionalSessions: sessions)
+    }
+
+    private func sessionProcessRequest(at now: ContinuousClock.Instant) -> ThermalSessionProcessRequest? {
+        let sessions = env.thermalSessions
+        if sessions.captureRevision != lastCaptureRevision {
+            lastCaptureRevision = sessions.captureRevision
+            lastRead[.processes] = nil
+        }
+        if !sessions.needsSessionSampling { lastRead[.processes] = nil }
+        let elapsed = lastRead[.processes].map { $0.duration(to: now).timeInterval }
+        return ThermalSessionSamplingPolicy.processRequest(capturing: sessions.needsSessionSampling, elapsed: elapsed)
     }
 
     /// IOReport averages the whole stretch since its last read; drop that sample after a stretch without the System page.
@@ -284,11 +334,23 @@ import ThermikCore
     }
 
     private func deliver(_ sample: TickSample, at start: ContinuousClock.Instant, nominal: TimeInterval) {
-        markRead(sample.requests.system, at: start, frame: sample.system)
+        markRead(sample.requests.system, at: start, frame: sample.system, processes: sample.requests.processes)
         let timing = tickTiming(at: start, nominal: nominal)
         let end = publish(sample, timing: timing, at: start, nominal: nominal)
+        recordPerformance(sample, start: start, end: end, nominal: nominal)
         logTick(sample, timing: timing, start: start, end: end, nominal: nominal)
         logHistoryIfNeeded()
+    }
+
+    private func recordPerformance(_ sample: TickSample, start: ContinuousClock.Instant,
+                                   end: ContinuousClock.Instant, nominal: TimeInterval) {
+        let sampleMs = start.duration(to: sample.sampled).timeInterval * 1000
+        let consumerMs = sample.sampled.duration(to: end).timeInterval * 1000
+        env.performance.recordTick(sampleMilliseconds: sampleMs, consumerMilliseconds: consumerMs,
+                                   sensorCount: sample.requests.ids.count, interval: nominal,
+                                   csvReaderCount: sample.requests.additionalCSVReaders,
+                                   sessionReaderCount: sample.requests.additionalSessionReaders,
+                                   at: ProcessInfo.processInfo.systemUptime)
     }
 
     /// After wake or a long gap, carry nominal dt and restart filtering; otherwise use measured dt (SPEC §2.3.4).
@@ -307,7 +369,7 @@ import ThermikCore
         sequence &+= 1
         env.sensors.nominalInterval = nominal
         let tick = Tick(sequence: sequence, date: Date(), dt: timing.dt, sensors: sample.frame, system: sample.system,
-                        isFirstAfterWake: timing.afterGap)
+                        isFirstAfterWake: timing.afterGap, topProcesses: sample.topProcesses)
         for consumer in consumers { consumer.consume(tick) }
         return finishTick()
     }
@@ -420,7 +482,19 @@ import ThermikCore
         }
     }
 
-    private func systemRequest(at now: ContinuousClock.Instant) -> SystemSampleRequest {
+    private func additionalCSVReaderCount(actual: SystemSampleRequest, logging: SystemSampleRequest,
+                                          nonCSV: SystemSampleRequest) -> Int {
+        AdditionalReaderBudget.csv(actual: actual, logging: logging, existing: nonCSV)
+    }
+
+    private func csvReaderRequest() -> SystemSampleRequest {
+        var request: SystemSampleRequest = []
+        if isLogging(.usage) { request.formUnion([.cpuLoad, .gpuUsage]) }
+        if isLogging(.power) { request.insert(.soc) }
+        return request
+    }
+
+    private func nonCSVSystemRequest(at now: ContinuousClock.Instant) -> SystemSampleRequest {
         var request: SystemSampleRequest = []
         if needsCPUReaders(at: now) { request.formUnion([.cpuLoad, .gpuUsage]) }
         if needsMemoryReader(at: now) { request.insert(.memory) }
@@ -431,7 +505,7 @@ import ThermikCore
     }
 
     private func needsCPUReaders(at now: ContinuousClock.Instant) -> Bool {
-        env.visibility.showsSystemPage || isLogging(.usage) || isDue(.cpu, every: 5, now)
+        env.visibility.showsSystemPage || isDue(.cpu, every: 5, now)
     }
 
     private func needsMemoryReader(at now: ContinuousClock.Instant) -> Bool {
@@ -439,7 +513,7 @@ import ThermikCore
     }
 
     private func needsSoCReader() -> Bool {
-        env.visibility.needsSoCMetrics || isLogging(.power)
+        env.visibility.needsSoCMetrics
     }
 
     private func needsBatteryReader(at now: ContinuousClock.Instant) -> Bool {
@@ -462,7 +536,9 @@ import ThermikCore
         return last.duration(to: now).timeInterval >= seconds - 0.25
     }
 
-    private func markRead(_ r: SystemSampleRequest, at t: ContinuousClock.Instant, frame: SystemFrame) {
+    private func markRead(_ r: SystemSampleRequest, at t: ContinuousClock.Instant, frame: SystemFrame,
+                          processes: ThermalSessionProcessRequest?) {
+        if processes != nil { lastRead[.processes] = t }
         if r.contains(.cpuLoad) { lastRead[.cpu] = t }
         if r.contains(.memory) { lastRead[.memory] = t }
         if r.contains(.battery) {

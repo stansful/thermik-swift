@@ -17,6 +17,11 @@ public final class MockFanController: FanControlling {
     public var simulatedForeignControl = false
     /// Blocking delay of the first manual command (0 = instant). M4 Max reality: 3–6 s.
     public var simulatedUnlockSeconds: Double = 0
+    /// Optional deterministic gate for the first unlock, called while the helper state queue is blocked.
+    public var simulatedUnlockBlock: (() -> Void)?
+    public var simulatedManualFailures: [Int: Int] = [:]
+    public var simulatedAutomaticFailures: [Int: Int] = [:]
+    public var simulatedRestoreFailures: [Int: Int] = [:]
     /// Fans that "macOS reclaimed" (returned by `reclaimedFans()` while owned).
     public var simulatedReclaimedFans: Set<Int> = []
     public private(set) var safetyOverrideActive = false
@@ -52,17 +57,33 @@ public final class MockFanController: FanControlling {
         guard let fan = profile.fan(index) else { throw FanWriteError.invalidFan(index) }
         guard targetRPM.isFinite, targetRPM >= 0 else { throw FanWriteError.smc(.invalidValue("rpm \(targetRPM)")) }
         let rpm = targetRPM == 0 && profile.scheme.allowsFanStop ? 0 : fan.clamp(targetRPM).rounded()
+        if Self.consumeFailure(index, from: &simulatedManualFailures) { throw simulatedWriteError(index) }
         unlockIfNeeded()
         applyManualState(index, rpm: rpm)
         log.append("manual \(index) \(Int(rpm))")
         return rpm
     }
 
+    private static func consumeFailure(_ index: Int, from failures: inout [Int: Int]) -> Bool {
+        guard let count = failures[index], count > 0 else { return false }
+        failures[index] = count == 1 ? nil : count - 1
+        return true
+    }
+
+    private func simulatedWriteError(_ index: Int) -> FanWriteError {
+        .smc(.firmware(SMCResultCode.badCommand.rawValue, key: .fan(FanHardwareProfile.modeUpper, index)))
+    }
+
     private func unlockIfNeeded() {
         guard !ftstSetByUs else { return }
-        if simulatedUnlockSeconds > 0 { Thread.sleep(forTimeInterval: simulatedUnlockSeconds) }
+        waitForUnlock()
         ftstSetByUs = true
         log.append("Ftst=1")
+    }
+
+    private func waitForUnlock() {
+        if let simulatedUnlockBlock { simulatedUnlockBlock(); return }
+        if simulatedUnlockSeconds > 0 { Thread.sleep(forTimeInterval: simulatedUnlockSeconds) }
     }
 
     private func applyManualState(_ index: Int, rpm: Double) {
@@ -75,6 +96,7 @@ public final class MockFanController: FanControlling {
     public func setAutomatic(_ index: Int) throws {
         guard profile.fan(index) != nil else { throw FanWriteError.invalidFan(index) }
         guard ownedFans.contains(index) else { return }
+        if Self.consumeFailure(index, from: &simulatedAutomaticFailures) { throw simulatedWriteError(index) }
         ownedFans.remove(index)
         appliedRPM[index] = nil
         log.append("auto \(index)")
@@ -90,10 +112,19 @@ public final class MockFanController: FanControlling {
     }
 
     private func recordRestore(operation: String, reason: String) -> [String] {
-        ownedFans.removeAll(); appliedRPM.removeAll(); ftstSetByUs = false; simulatedReclaimedFans.removeAll()
+        var failures: [String] = []
+        for fan in profile.fans { restoreFan(fan.index, failures: &failures) }
+        if ownedFans.isEmpty && ftstSetByUs { ftstSetByUs = false; log.append("Ftst=0") }
         safetyOverrideActive = false
         log.append("\(operation)(reason: \(reason))")
-        return []
+        return failures
+    }
+
+    private func restoreFan(_ index: Int, failures: inout [String]) {
+        if Self.consumeFailure(index, from: &simulatedRestoreFailures) { failures.append("fan \(index): simulated restore failure"); return }
+        ownedFans.remove(index)
+        appliedRPM[index] = nil
+        simulatedReclaimedFans.remove(index)
     }
 
     public func adoptPersistedState(ftstSetByUs: Bool) { self.ftstSetByUs = ftstSetByUs }

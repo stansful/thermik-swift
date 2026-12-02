@@ -1,4 +1,5 @@
 // Display+Strings.swift — Thermik (MIT). Localized titles for Core enums. Core never contains UI strings.
+import AppIntents
 import Foundation
 import ThermikCore
 import ThermikHelperShared
@@ -123,17 +124,52 @@ extension Route.Page {
     var title: String {
         switch self {
         case .overview: String(localized: "Overview"); case .sensors: String(localized: "Sensors"); case .fans: String(localized: "Fans")
-        case .battery: String(localized: "Battery"); case .system: String(localized: "System"); case .diagnostics: String(localized: "Diagnostics")
-        case .logs: String(localized: "Logs"); case .alerts: String(localized: "Alerts")
+        case .battery: String(localized: "Battery"); case .system: String(localized: "System"); case .sessions: String(localized: "Sessions")
+        case .diagnostics: String(localized: "Diagnostics"); case .logs: String(localized: "Logs"); case .alerts: String(localized: "Alerts")
         case .settings: String(localized: "Settings")
         }
     }
     var symbol: String {
         switch self {
         case .overview: "gauge.with.dots.needle.50percent"; case .sensors: "thermometer.medium"; case .fans: "fan"
-        case .battery: "battery.75percent"; case .system: "macbook"; case .diagnostics: "stethoscope"
-        case .logs: "list.bullet.rectangle"; case .alerts: "bell"
+        case .battery: "battery.75percent"; case .system: "macbook"; case .sessions: "chart.xyaxis.line"
+        case .diagnostics: "stethoscope"; case .logs: "list.bullet.rectangle"; case .alerts: "bell"
         case .settings: "gearshape"
+        }
+    }
+}
+
+extension ThermalSessionTrigger {
+    var title: String {
+        switch self {
+        case .manual: String(localized: "Manual")
+        case .alert: String(localized: "Alert")
+        case .thermalPressure: String(localized: "Thermal pressure")
+        }
+    }
+}
+
+extension ThermalSessionState {
+    var title: String {
+        switch self {
+        case .active: String(localized: "Active")
+        case .completed: String(localized: "Completed")
+        case .interrupted: String(localized: "Interrupted")
+        }
+    }
+}
+
+extension SeriesID {
+    var sessionTitle: String {
+        switch self {
+        case .sensor(let id): id.description
+        case .aggregate(let kind): kind.title
+        case .fanRPM(let index): String(localized: "Fan \(index + 1) RPM")
+        case .fanTarget(let index): String(localized: "Fan \(index + 1) target")
+        case .power(let channel): channel.rawValue
+        case .cpuUsage: String(localized: "CPU load")
+        case .gpuUsage: String(localized: "GPU load")
+        case .pressure: String(localized: "Thermal pressure")
         }
     }
 }
@@ -142,10 +178,33 @@ extension SettingsTab {
     var title: String {
         switch self {
         case .general: String(localized: "General"); case .menuBar: String(localized: "Menu Bar"); case .sensors: String(localized: "Sensors")
-        case .fans: String(localized: "Fans"); case .alerts: String(localized: "Alerts"); case .logging: String(localized: "Logging")
+        case .fans: String(localized: "Fans"); case .profiles: String(localized: "Profiles")
+        case .alerts: String(localized: "Alerts"); case .logging: String(localized: "Logging")
         case .appearance: String(localized: "Appearance"); case .helper: String(localized: "Helper")
         case .advanced: String(localized: "Advanced"); case .about: String(localized: "About")
         }
+    }
+}
+
+extension ProfileError: CustomLocalizedStringResourceConvertible {
+    var settingsMessage: String { String(localized: localizedStringResource) }
+
+    var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .invalidName: "Enter a profile name of 1 to 60 characters."
+        case .duplicateName: "A profile with this name already exists."
+        case .profileNotFound: "The selected profile no longer exists."
+        case .applicatorUnavailable: "Profile application is unavailable. Relaunch Thermik and try again."
+        case .missingSensors(let ids): Self.missingSensorsResource(ids)
+        case .fanless: "This profile requires fan control, but this Mac has no fans."
+        case .fanControlUnavailable: "Fan control is unavailable. Check the Thermik helper and try again."
+        case .foreignController: "Another app is controlling the fans. Stop it before applying this profile."
+        }
+    }
+
+    private static func missingSensorsResource(_ ids: [SensorID]) -> LocalizedStringResource {
+        let names = ids.sorted().map(\.description).joined(separator: ", ")
+        return "This profile cannot be applied because these sensors are missing: \(names)."
     }
 }
 
@@ -311,10 +370,12 @@ extension FanModeChangeReason {
         case .safety: String(localized: "safety override")
         case .foreignController: String(localized: "another app controls the fans")
         case .helperUnavailable: String(localized: "helper unavailable")
+        case .helperMaintenance: String(localized: "helper maintenance")
         case .notificationAction: String(localized: "from a notification")
         case .shortcut: String(localized: "from Shortcuts")
         case .urlScheme: String(localized: "from a link")
         case .sleep: String(localized: "sleep")
+        case .profile: String(localized: "from a profile")
         }
     }
 }

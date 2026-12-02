@@ -1,6 +1,6 @@
 // Probe+System.swift — Manual verification of the System readers through the public `SystemSampler`.
 // READ-ONLY: no SMC, no root. `loadtest` spins in-process threads (they die with the probe) for at most 50 s.
-//   thermik-probe system all | machine | battery | load | ioreport | smart | boot | thermal | pmset [N] | top [N]
+//   thermik-probe system all | self | machine | battery | load | ioreport | smart | boot | thermal | pmset [N] | top [N]
 //                        | bench | loadtest [seconds]
 // Experimental CLPC power (P2): append `-advanced.experimentalCLPCPower YES` (UserDefaults argument domain).
 import Foundation
@@ -10,6 +10,7 @@ import ThermikCore
 extension Probe {
     static func system(_ args: [String]) async {
         let sub = args.first ?? "all"
+        if sub == "self" { SystemProbe.selfMetrics(); return }
         let n = args.dropFirst().first.flatMap { Int($0) }
         let sampler = SystemSampler()
         let machine = await sampler.start()
@@ -27,7 +28,7 @@ private enum SystemProbe {
         case "top": await top(sampler, limit: n ?? 10)
         case "bench": await bench(sampler)
         case "loadtest": await loadTest(sampler, machine: machine, seconds: min(max(n ?? 10, 1), 40))
-        default: print("thermik-probe system all|machine|battery|load|ioreport|smart|boot|thermal|pmset [N]|top [N]|bench|loadtest [s]")
+        default: print("thermik-probe system all|self|machine|battery|load|ioreport|smart|boot|thermal|pmset [N]|top [N]|bench|loadtest [s]")
         }
     }
 
@@ -55,6 +56,23 @@ private enum SystemProbe {
     }
 
     // MARK: Sections
+
+    static func selfMetrics() {
+        let sampler = SelfMetricsSampler()
+        printSelfMetrics(sampler.sample(at: uptime))
+    }
+
+    private static func printSelfMetrics(_ snapshot: SelfMetricsSnapshot) {
+        print("== self")
+        print("CPU (one core): \(f(snapshot.cpuPercent, 1)) % (first read is the baseline)")
+        let bytes = snapshot.memoryBytes.map(String.init) ?? "—"
+        print("Physical memory: \(bytes) bytes")
+        print("In memory only; no performance log is written")
+    }
+
+    private static var uptime: TimeInterval {
+        Double(DispatchTime.now().uptimeNanoseconds) / 1_000_000_000
+    }
 
     static func printMachine(_ m: MachineInfo) {
         let e = m.cpuTopology.filter { $0.type == "E" }.count, p = m.cpuTopology.filter { $0.type == "P" }.count
@@ -221,6 +239,8 @@ private enum SystemProbe {
     // MARK: Timings (≤ 2 ms without soc, ≤ 10 ms with soc, first soc setup ≤ 300 ms)
 
     static func bench(_ s: SystemSampler) async {
+        let selfSampler = SelfMetricsSampler()
+        _ = selfSampler.sample(at: uptime)
         print("== bench (other builds may be running in parallel: numbers can be noisy)")
         let all: SystemSampleRequest = [.cpuLoad, .memory, .gpuUsage, .battery, .powerSources]
         await benchPlain(s, request: all)
@@ -228,6 +248,7 @@ private enum SystemProbe {
         var withSoC = all; withSoC.insert(.soc)
         await benchSoC(s, request: withSoC)
         await benchSlowData(s)
+        printSelfMetrics(selfSampler.sample(at: uptime))
     }
 
     private static func benchPlain(_ s: SystemSampler, request: SystemSampleRequest) async {

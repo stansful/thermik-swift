@@ -45,6 +45,7 @@ let package = Package(
                 linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("AppKit")]),
         .target(name: "ThermikUpdates", swiftSettings: sizeOptimized),
         .testTarget(name: "ThermikUpdatesTests", dependencies: ["ThermikUpdates"]),
+        .testTarget(name: "ThermikCoreTests", dependencies: ["ThermikCore", "ThermikHelperShared"]),
         .executableTarget(name: "ThermikProbe",
                           dependencies: ["ThermikCore", "ThermikSMC", "ThermikSMCWriter", "ThermikHelperShared", "ThermikHelperCore"]),
     ],

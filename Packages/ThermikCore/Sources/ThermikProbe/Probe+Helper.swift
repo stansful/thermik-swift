@@ -28,7 +28,7 @@ extension Probe {
 // MARK: - Shared probe utilities
 
 /// NSXPCListenerEndpoint is not annotated Sendable; it is an immutable handle, safe to share.
-private struct EndpointBox: @unchecked Sendable { let endpoint: NSXPCListenerEndpoint }
+struct EndpointBox: @unchecked Sendable { let endpoint: NSXPCListenerEndpoint }
 
 /// Thread-safe flag for callbacks.
 private final class LockedFlag: @unchecked Sendable {   // guarded by `lock`
@@ -147,7 +147,7 @@ private enum HelperProbeTools {
 
 // MARK: - Self-test
 
-private enum HelperSelfTest {
+enum HelperSelfTest {
     nonisolated(unsafe) static var passed = 0   // probe main task only (sequential awaits)
     nonisolated(unsafe) static var failed = 0
 
@@ -217,12 +217,17 @@ private enum HelperSelfTest {
     }
 
     static func makeFixture() -> Fixture? {
+        let work = makeWorkDirectory()
+        return makeFixture(work: work.path, markerPath: work.marker)
+    }
+
+    static func makeFixture(work: String, markerPath: String,
+                            fans: FanControlling = MockFanController()) -> Fixture? {
         guard let me = CodeIdentity.ofSelf(), let myHash = me.cdhashHex else { print("FAIL cannot read this probe's code signature"); return nil }
         print("self: \(me)")
-        let work = makeWorkDirectory()
-        let service = makeService(markerPath: work.marker)
+        let service = makeService(markerPath: markerPath, fans: fans)
         let endpoint = makeEndpoint(service: service, me: me, myHash: myHash)
-        return Fixture(me: me, myHash: myHash, work: work.path, markerPath: work.marker, service: service,
+        return Fixture(me: me, myHash: myHash, work: work, markerPath: markerPath, service: service,
                        ownID: endpoint.ownID, box: endpoint.box, client: endpoint.client,
                        server: endpoint.server, listener: endpoint.listener)
     }
@@ -234,13 +239,13 @@ private enum HelperSelfTest {
         return (work, work + "/manual-marker")
     }
 
-    /// In-process helper: mock fans, fast watchdog, marker in the work dir, no idle exit.
-    static func makeService(markerPath: String) -> HelperService {
+    /// In-process helper: injected fans, fast watchdog, marker in the work dir, no idle exit.
+    static func makeService(markerPath: String, fans: FanControlling = MockFanController()) -> HelperService {
         var cfg = HelperService.Config()
         cfg.watchdogInterval = 0.2
         cfg.markerPath = markerPath
         cfg.idleExitSeconds = 10_000
-        let service = HelperService(fans: MockFanController(), installKind: .development, config: cfg)
+        let service = HelperService(fans: fans, installKind: .development, config: cfg)
         service.start()
         return service
     }
@@ -625,6 +630,7 @@ private enum HelperSelfTest {
         // 15. crash recovery at start, and no touching without a marker (I7)
         recoveryChecks(work: f.work)
         await stoppedFanRecoveryChecks(work: f.work)
+        await HelperRecoveryScenarios.runAll(work: f.work)
         // 16. idle exit (I13)
         await idleCheck()
         await shutdownChecks(f)

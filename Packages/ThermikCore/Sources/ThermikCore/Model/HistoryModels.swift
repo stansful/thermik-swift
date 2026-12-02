@@ -5,8 +5,17 @@ import Foundation
 public struct Sample: Sendable, Hashable { public var time: Date; public var value: Float
     public init(time: Date, value: Float) { self.time = time; self.value = value } }
 
-public struct Bucket: Sendable, Hashable { public var time: Date; public var min: Float; public var avg: Float; public var max: Float
-    public init(time: Date, min: Float, avg: Float, max: Float) { self.time = time; self.min = min; self.avg = avg; self.max = max } }
+public struct Bucket: Sendable, Hashable {
+    public var time: Date
+    public var min: Float
+    public var avg: Float
+    public var max: Float
+    public var count: Int
+
+    public init(time: Date, min: Float, avg: Float, max: Float, count: Int = 1) {
+        self.time = time; self.min = min; self.avg = avg; self.max = max; self.count = count
+    }
+}
 
 public enum PowerChannel: String, Codable, Sendable, CaseIterable { case systemTotal, dcIn, battery, soc, cpu, gpu }
 
@@ -22,7 +31,7 @@ public enum SeriesID: Hashable, Codable, Sendable {
 }
 
 public enum HistoryWindow: TimeInterval, CaseIterable, Identifiable, Codable, Sendable {
-    case m5 = 300, m15 = 900, h1 = 3600, h6 = 21600, h24 = 86400
+    case m5 = 300, m15 = 900, h1 = 3600, h6 = 21600, h24 = 86400, d7 = 604800, d30 = 2592000
     public var id: TimeInterval { rawValue }
 }
 
@@ -137,6 +146,7 @@ public enum Downsample {
         buckets.enumerated().compactMap { i, b in
             guard var b else { return nil }
             b.avg = Float(sums[i] / Double(counts[i]))
+            b.count = counts[i]
             return b
         }
     }

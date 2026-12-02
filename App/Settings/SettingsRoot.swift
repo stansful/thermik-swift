@@ -1,7 +1,7 @@
 // SettingsRoot.swift — Thermik (MIT). Content of one Settings tab; the
 // tabs are the strip of SettingsPage, the Settings page of the main window. Every control writes its SettingsStore key immediately
-// (keys: §2.11). This file: General, Menu Bar, Sensors, Fans. SettingsTabs.swift: Alerts, Logging, Appearance,
-// Helper, Advanced, About.
+// (keys: §2.11). This file: General, Menu Bar, Sensors, Fans. ProfilesSettingsTab.swift: Profiles.
+// SettingsTabs.swift: Alerts, Logging, Appearance, Helper, Advanced, About.
 import AppKit
 import SwiftUI
 import ThermikCore
@@ -17,6 +17,7 @@ struct SettingsRoot: View {
             case .menuBar: MenuBarSettings()
             case .sensors: SensorSettings()
             case .fans: FanSettings()
+            case .profiles: ProfilesSettingsTab()
             case .alerts: SettingsAlertsTab()
             case .logging: Form { LoggingSettingsSection() }.formStyle(.grouped).toggleStyle(.thermikFormSwitch)
             case .appearance: SettingsAppearanceTab()

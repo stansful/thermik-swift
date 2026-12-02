@@ -37,12 +37,25 @@ telemetry. Update checks are optional.
   Balanced, Cool, Performance), keep a separate curve for battery power, and even stop the fans completely
   when the Mac is cool (Apple Silicon).
 - **Sensors.** Every SMC and HID sensor, grouped and searchable: about 85 on an M4 Max, over 300 with
-  "Show hidden sensors". History from 5 minutes to 24 hours is kept in memory while Thermik runs.
-  Pin, hide or rename any of them, and export the history to CSV or JSON.
+  "Show hidden sensors". Temperature graphs cover 5 minutes to 30 days, including gaps and restored data.
+  Temperature history is saved locally by default as one-minute minimum/average/maximum buckets, bounded to
+  30 days and 100 MB. Pin, hide or rename any sensor, and export the displayed history to CSV or JSON.
+  Turning history off stops new writes without deleting saved data; deletion is a separate confirmed action.
+- **Thermal sessions.** Explicitly record a local timeline with temperatures, fan RPM, pressure, available power/load
+  and correlated top-process snapshots. Automatic incident capture is separately opt-in. Sessions use ten-second
+  write batches, are retained for at most 30 days and 20 MB, and export on demand as numeric CSV or structured JSON.
+  Compare two completed sessions from the same Mac/chip with a temperature threshold and curve overlays. Temperature
+  comparison requires `socHottest` in both; missing metrics stay unavailable. Comparisons are indicative only—workloads
+  and ambient conditions differ—and never tune fans or claim causation.
+- **Configuration profiles.** Save named local snapshots of fan, menu-bar and alert settings in Settings › Profiles.
+  Create from the current configuration, rename, update, delete or explicitly apply one. Profiles never change logging
+  or history switches, and there is no automatic switching. The **Apply Thermik Profile** Shortcuts action uses the same
+  validated path ([details](docs/automation.md)).
 - **Battery and system.** Battery health, cycles, cell voltages and the power adapter. Per-core CPU load, GPU,
   memory, frequencies and where the watts go.
-- **Diagnostics.** Eight local checks (last shutdown, fans, sensors, battery, SSD, thermal pressure and more)
-  and a report you can paste into a bug report, with serial numbers and other identifiers removed.
+- **Diagnostics.** Eight local checks (last shutdown, fans, sensors, battery, SSD, thermal pressure and more),
+  a report you can paste into a bug report, with serial numbers and other identifiers removed, and an in-memory
+  **Thermik itself** card for CPU, memory, rolling tick timings and temperature-history write counters.
 - **Alerts and logs.** Your own notification rules (threshold, duration, repeat limit, optional "fans to Max"),
   an event log and an optional CSV log.
 - **Automation.** Shortcuts actions, `thermik://` links and global hotkeys ([details](docs/automation.md)).
@@ -103,6 +116,8 @@ adjust, and there is a colour-blind-friendly scale.
 - Monitoring needs no permissions. Only fan control needs a small open-source helper, installed with one
   administrator password prompt.
 - When Thermik quits, crashes, hangs or the Mac goes to sleep, the fans go back to macOS.
+- Helper updates switch to Auto and verify the new helper before fan control is enabled again; a failed update never
+  restores the previous manual mode.
 - In Curve, Fixed and Max, the fans jump to full speed when the four hottest die sensors average 100 °C (or any
   one of them reaches 105 °C). The helper has its own backstop that works even if the app freezes.
 - Thermik never fights another fan-control app: it switches to Auto and tells you which app is in charge when it

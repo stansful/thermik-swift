@@ -1,5 +1,5 @@
 // Intents.swift — Thermik (MIT). App Intents for Shortcuts and Spotlight: Get
-// Temperature, Set Fan Mode, Apply Fan Preset. They run inside the app process — the system launches the agent in
+// Temperature, Set Fan Mode, Apply Fan Preset, Apply Thermik Profile. They run inside the app process — the system launches the agent in
 // the background when it is not running — and act on `AppEnvironment.current`, like a click in the popover would.
 // Titles must stay string literals: Xcode extracts them at build time (App Intents metadata), Russian comes from the
 // String Catalog (L10n fragment unit5.json).
@@ -125,6 +125,53 @@ struct ApplyFanPresetIntent: AppIntent {
         env.fans.setMode(.curve, reason: .shortcut)
         let label = String(localized: "Fan preset")
         return .result(dialog: IntentDialog("\(label): \(preset.preset.title)"))
+    }
+}
+
+struct ThermikProfileEntity: AppEntity {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Thermik Profile")
+    static let defaultQuery = ThermikProfileQuery()
+
+    let id: UUID
+    let name: String
+
+    init(profile: ThermikProfile) {
+        id = profile.id
+        name = profile.name
+    }
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
+struct ThermikProfileQuery: EntityQuery {
+    @MainActor func entities(for identifiers: [UUID]) async throws -> [ThermikProfileEntity] {
+        let env = try await ThermikIntents.environment()
+        return identifiers.compactMap { env.profiles.profile(id: $0) }.map { ThermikProfileEntity(profile: $0) }
+    }
+
+    @MainActor func suggestedEntities() async throws -> [ThermikProfileEntity] {
+        let env = try await ThermikIntents.environment()
+        return env.profiles.profiles.map { ThermikProfileEntity(profile: $0) }
+    }
+}
+
+struct ApplyThermikProfileIntent: AppIntent {
+    static let title: LocalizedStringResource = "Apply Thermik Profile"
+    static let description = IntentDescription("Applies a Thermik configuration profile, including fan, menu-bar and alert settings.")
+    static let openAppWhenRun = false
+
+    @Parameter(title: "Profile")
+    var profile: ThermikProfileEntity
+
+    static var parameterSummary: some ParameterSummary { Summary("Apply the \(\.$profile) Thermik profile") }
+
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        let env = try await ThermikIntents.environment()
+        guard let current = env.profiles.profile(id: profile.id) else { throw ProfileError.profileNotFound(profile.id) }
+        try ThermikIntents.requireFanControl(env, for: current.fans.mode)
+        try env.profiles.apply(id: current.id)
+        let label = String(localized: "Profile")
+        return .result(dialog: IntentDialog("\(label): \(current.name)"))
     }
 }
 

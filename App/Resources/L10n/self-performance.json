@@ -1,0 +1,18 @@
+{
+  "%@ / %@ / %@ ms": "%@ / %@ / %@ мс",
+  "%@ s": "%@ с",
+  "Additional CSV readers": "Дополнительные чтения для CSV",
+  "Additional session readers": "Дополнительные чтения сессий",
+  "CPU (one core)": "ЦП (одно ядро)",
+  "Cadence": "Период",
+  "Consumer p50 / p95 / max": "Обработчики: p50 / p95 / макс.",
+  "History batches written": "Записано пакетов истории",
+  "History bytes written": "Записано байтов истории",
+  "History write errors": "Ошибок записи истории",
+  "In memory only. No performance log is written.": "Только в памяти. Журнал производительности не записывается.",
+  "Informational target: consumer p95 below 10 ms on the development Mac. CPU and memory depend on this machine and workload; they are not universal alerts.": "Ориентир для проверки: p95 обработчиков менее 10 мс на тестовом Mac. Загрузка ЦП и память зависят от компьютера и нагрузки и не являются универсальными предупреждениями.",
+  "Physical memory": "Физическая память",
+  "Sample p50 / p95 / max": "Чтение: p50 / p95 / макс.",
+  "Sensors per tick": "Датчиков за такт",
+  "Thermik itself": "Ресурсы Thermik"
+}

@@ -8,6 +8,12 @@ import AppKit
 import SwiftUI
 import ThermikCore
 
+private struct SensorHistoryQuery: Hashable {
+    let id: SeriesID
+    let window: HistoryWindow
+    let requestRevision: UInt64
+}
+
 struct SensorInspector: View {
     var model: MainWindowModel
     var onRename: (LiveSensor) -> Void
@@ -35,6 +41,7 @@ private struct SensorInspectorContent: View {
     @Environment(HistoryStore.self) private var history
 
     var body: some View {
+        let _ = history.persistentRevision
         let unit = settings.effectiveUnit
         let scale = sensor.colorScale
         ScrollView {
@@ -68,6 +75,10 @@ private struct SensorInspectorContent: View {
                 actions
             }
             .padding(14)
+        }
+        .task(id: SensorHistoryQuery(id: .sensor(sensor.id), window: model.historyWindow,
+                                     requestRevision: history.persistentRequestRevision)) {
+            await history.loadPersistent(ids: [.sensor(sensor.id)], window: model.historyWindow)
         }
     }
 
@@ -104,7 +115,7 @@ private struct SensorInspectorContent: View {
 
     private func rangeStatistics(_ range: SeriesStats?, unit: UnitTemperature) -> some View {
         GridRow {
-            Text(model.historyWindow.title).font(ThermikFont.caption).foregroundStyle(.secondary)
+            Text(verbatim: model.historyWindow.title).font(ThermikFont.caption).foregroundStyle(.secondary)
             statText(range.map { Double($0.min) }, unit)
             statText(range.map { Double($0.avg) }, unit)
             statText(range.map { Double($0.max) }, unit)

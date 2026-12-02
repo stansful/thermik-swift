@@ -2,9 +2,9 @@
 // (CFBundleURLTypes). Navigation links act at once. A link that hands control of the fans to Thermik asks first
 // (any web page can open a URL; Cancel is the default button), unless the user ticked "Always allow"; switching back
 // to Auto never asks.
-//   thermik://open[?page=overview|sensors|fans|battery|system|diagnostics|logs|alerts][&sensor=smc:Tp01]
+//   thermik://open[?page=overview|sensors|fans|battery|system|sessions|diagnostics|logs|alerts][&sensor=smc:Tp01]
 //   thermik://panel                                   show or hide the menu bar panel (alias: popover)
-//   thermik://settings[/general|menuBar|sensors|fans|alerts|logging|appearance|helper|advanced|about]
+//   thermik://settings[/general|menuBar|sensors|fans|profiles|alerts|logging|appearance|helper|advanced|about]
 //   thermik://fans/mode/auto|curve|fixed|max          (system = auto, manual = fixed)
 //   thermik://fans/preset/quiet|balanced|cool|performance
 //   thermik://fans/fixed?percent=60[&fan=0]           (alias: fans/manual)
@@ -109,8 +109,7 @@ import ThermikCore
 
     private nonisolated static func parseOpen(path: [String], query: [String: String]) -> Action? {
         guard let pageName = query["page"] ?? path.first else { return .showMain(nil) }
-        guard let page = Route.Page(rawValue: pageName.lowercased()) else { return nil }
-        return .showMain(route(page, sensor: query["sensor"].flatMap { SensorID($0) }))
+        return MainPageRoute.route(pageName: pageName, sensorName: query["sensor"]).map { .showMain($0) }
     }
 
     private nonisolated static func parseSettings(path: [String]) -> Action? {
@@ -143,14 +142,6 @@ import ThermikCore
         let fan = query["fan"].flatMap { Int($0) }
         if let fan, fan < 0 { return nil }
         return .fixed(percent: min(max(p, 0), 100), fan: fan)
-    }
-
-    private nonisolated static func route(_ page: Route.Page, sensor: SensorID?) -> Route {
-        switch page {
-        case .overview: .overview; case .sensors: .sensors(sensor); case .fans: .fans; case .battery: .battery
-        case .system: .system; case .diagnostics: .diagnostics; case .logs: .logs; case .alerts: .alerts
-        case .settings: .settings(nil)
-        }
     }
 
     /// Fanless Macs ignore fan links. Without the helper (or with another app in control) the Fans page explains why.

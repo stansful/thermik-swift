@@ -1,0 +1,14 @@
+{
+  "%@ of 5 MB": "%@ из 5 МБ",
+  "Copy Report with Event History": "Копировать отчёт с историей событий",
+  "Could not delete saved diagnostic event history. Try again.": "Не удалось удалить сохранённую историю диагностических событий. Повторите попытку.",
+  "Delete Saved Event History…": "Удалить сохранённую историю событий…",
+  "Delete saved diagnostic event history?": "Удалить сохранённую историю диагностических событий?",
+  "Deleted saved diagnostic event history. Freed %@.": "Сохранённая история диагностических событий удалена. Освобождено %@.",
+  "Diagnostic Event History": "История диагностических событий",
+  "Record diagnostic event history": "Записывать историю диагностических событий",
+  "Retry Diagnostic History Writes": "Повторить запись истории диагностики",
+  "Writing is paused after a disk error. Retry or relaunch Thermik.": "Запись приостановлена после ошибки диска. Повторите попытку или перезапустите Thermik.",
+  "Structured event codes are kept for at most 72 hours and 5 MB. Turning this off stops new writes but keeps saved data. Error text, paths, process names, serials, host names and user names are not recorded. Resetting settings does not delete saved events.": "Структурированные коды событий хранятся не более 72 часов и занимают не более 5 МБ. При выключении новые записи прекращаются, а сохранённые данные остаются. Тексты ошибок, пути, имена процессов, серийные номера, имена хостов и пользователей не записываются. Сброс настроек не удаляет сохранённые события.",
+  "This permanently deletes saved diagnostic events on this Mac. In-memory events and CSV logs are not affected.": "Это необратимо удалит сохранённые диагностические события на этом Mac. События в памяти и журналы CSV не затрагиваются."
+}

@@ -4,24 +4,39 @@ import Observation
 import ThermikCore
 
 enum Route: Hashable, Codable, Sendable {
-    case overview, sensors(SensorID?), fans, battery, system, diagnostics, logs, alerts
+    case overview, sensors(SensorID?), fans, battery, system, sessions, diagnostics, logs, alerts
     /// Settings live in the main window too (nil: keep the tab that was open).
     case settings(SettingsTab?)
     /// Sidebar identity (ignores the selected sensor / settings tab).
     var page: Page {
         switch self {
         case .overview: .overview; case .sensors: .sensors; case .fans: .fans; case .battery: .battery
-        case .system: .system; case .diagnostics: .diagnostics; case .logs: .logs; case .alerts: .alerts
+        case .system: .system; case .sessions: .sessions; case .diagnostics: .diagnostics; case .logs: .logs; case .alerts: .alerts
         case .settings: .settings
         }
     }
     enum Page: String, Hashable, Codable, Sendable, CaseIterable {
-        case overview, sensors, fans, battery, system, diagnostics, logs, alerts, settings
+        case overview, sensors, fans, battery, system, sessions, diagnostics, logs, alerts, settings
+    }
+}
+
+enum MainPageRoute {
+    static func route(pageName: String, sensorName: String?) -> Route? {
+        guard let page = Route.Page(rawValue: pageName.lowercased()) else { return nil }
+        return route(page, sensor: sensorName.flatMap { SensorID($0) })
+    }
+
+    static func route(_ page: Route.Page, sensor: SensorID? = nil) -> Route {
+        switch page {
+        case .overview: .overview; case .sensors: .sensors(sensor); case .fans: .fans; case .battery: .battery
+        case .system: .system; case .sessions: .sessions; case .diagnostics: .diagnostics; case .logs: .logs; case .alerts: .alerts
+        case .settings: .settings(nil)
+        }
     }
 }
 
 enum SettingsTab: String, CaseIterable, Identifiable, Codable, Sendable {
-    case general, menuBar, sensors, fans, alerts, logging, appearance, helper, advanced, about
+    case general, menuBar, sensors, fans, profiles, alerts, logging, appearance, helper, advanced, about
     var id: String { rawValue }
 }
 

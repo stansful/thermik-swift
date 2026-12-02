@@ -716,6 +716,17 @@ public struct DiagnosticsEngine: Sendable {
         return redact(md)
     }
 
+    /// Persisted diagnostic tokens, newest last, in a separate explicitly requested report section.
+    public static func persistedEventsMarkdown(_ events: [PersistentDiagnosticEvent], limit: Int) -> String {
+        var md = "\n### Diagnostic event history\n\n"
+        let recent = events.suffix(max(0, limit))
+        if recent.isEmpty { return md + "_none_\n" }
+        md += "```\n"
+        for event in recent { md += "\(iso(event.date))  \(event.token)\n" }
+        md += "```\n"
+        return redact(md)
+    }
+
     /// removes identifying strings: 10–12 character upper-case alphanumerics that mix letters and
     /// digits (Apple serial numbers), UUIDs, MAC / Bluetooth addresses, the user's home path and the host name.
     public static func redact(_ text: String) -> String {

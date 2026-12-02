@@ -1,7 +1,7 @@
 // MainWindowRoot.swift — Thermik (MIT). NavigationSplitView main window:
-// source-list sidebar (Overview, Sensors, Fans, Battery, System, Diagnostics, Logs, Alerts, then Settings in
+// source-list sidebar (Overview, Sensors, Fans, Battery, System, Sessions, Diagnostics, Logs, Alerts, then Settings in
 // its own section) with badges and a footer (model, chip, helper status dot); toolbar with the history range
-// (5 m…24 h), export and the stale chip. Settings are a page of this window, not a window of their own.
+// (5 m…30 d), export and the stale chip. Settings are a page of this window, not a window of their own.
 // Pages live in App/MainWindow/<Page>/; navigation state in MainWindowModel (owned by WindowManager).
 import AppKit
 import SwiftUI
@@ -168,6 +168,7 @@ private struct PageContainer: View {
             case .fans: FansPage()
             case .battery: BatteryPage(model: model)
             case .system: SystemPage(model: model)
+            case .sessions: SessionsPage()
             case .diagnostics: DiagnosticsPage()
             case .logs: LogsPage(model: model)
             case .alerts: AlertsPage(model: model)
@@ -189,7 +190,7 @@ private struct PageContainer: View {
             if model.page.showsHistoryRange {
                 ToolbarItem(placement: .primaryAction) {
                     Picker(selection: $model.historyWindow) {
-                        ForEach(HistoryWindow.allCases) { Text($0.title).tag($0) }
+                        ForEach(HistoryWindow.allCases) { Text(verbatim: $0.title).tag($0) }
                     } label: { Text("History range") }
                     .pickerStyle(.segmented)
                     .help(Text("History range"))
@@ -210,6 +211,7 @@ private struct HistoryExportMenu: View {
     @Environment(SensorStore.self) private var sensors
     @Environment(FanStore.self) private var fans
     @Environment(SettingsStore.self) private var settings
+    @State private var exporter = HistoryExportController()
 
     var body: some View {
         Menu {
@@ -219,6 +221,7 @@ private struct HistoryExportMenu: View {
             Label { Text("Export") } icon: { Image(systemName: "square.and.arrow.up") }
         }
         .help(Text("Export the history shown in the window"))
+        .disabled(exporter.isExporting)
     }
 
     private var seriesIDs: [SeriesID] {
@@ -232,20 +235,30 @@ private struct HistoryExportMenu: View {
     }
 
     private func exportCSV() {
-        save(history.exportCSV(seriesIDs, window: model.historyWindow), fileExtension: "csv", contentType: .commaSeparatedText)
+        Task { @MainActor in
+            await exporter.perform {
+                let data = try await history.exportCSV(seriesIDs, window: model.historyWindow)
+                try await save(data, fileExtension: "csv", contentType: .commaSeparatedText)
+            }
+        }
     }
 
     private func exportJSON() {
-        save(history.exportJSON(seriesIDs, window: model.historyWindow), fileExtension: "json", contentType: .json)
+        Task { @MainActor in
+            await exporter.perform {
+                let data = try await history.exportJSON(seriesIDs, window: model.historyWindow)
+                try await save(data, fileExtension: "json", contentType: .json)
+            }
+        }
     }
 
-    private func save(_ data: Data, fileExtension: String, contentType: UTType) {
+    private func save(_ data: Data, fileExtension: String, contentType: UTType) async throws {
         let panel = NSSavePanel()
         let stamp = Date().formatted(.iso8601.year().month().day().dateSeparator(.dash))
         panel.nameFieldStringValue = "Thermik-history-\(stamp).\(fileExtension)"
         panel.allowedContentTypes = [contentType]
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try data.write(to: url, options: .atomic) } catch { NSAlert(error: error).runModal() }
+        try await HistoryExportController.write(data, to: url)
     }
 }

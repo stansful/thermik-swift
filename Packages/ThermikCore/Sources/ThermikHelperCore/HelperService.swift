@@ -48,6 +48,11 @@ public final class HelperService: @unchecked Sendable {   // state confined to `
         set { lock.withLock { idleHandler = newValue } }
     }
 
+#if DEBUG
+    /// Probe-only observation at the actual method entry; compiled out of Release.
+    package var onSystemWillSleepEntered: (() -> Void)?
+#endif
+
     private typealias Instant = ContinuousClock.Instant
 
     private let stateQueue = DispatchQueue(label: "\(ThermikHelper.label).state", qos: .userInitiated)
@@ -152,6 +157,9 @@ public final class HelperService: @unchecked Sendable {   // state confined to `
     /// kIOMessageSystemWillSleep (I6): restore NOW — the caller acknowledges the sleep only after this returns —
     /// and refuse commands with `sleeping` until `systemDidWake()`. The app re-applies its targets ~3 s after wake.
     public func systemWillSleep() {
+#if DEBUG
+        onSystemWillSleepEntered?()
+#endif
         stateQueue.sync {
             sleeping = true
             if fans.isControlling || overrideActive { revertLocked(reason: "sleep") }
@@ -690,10 +698,18 @@ public final class HelperService: @unchecked Sendable {   // state confined to `
         switch contents {
         case .absent: return nil
         case .valid(let m): return prepareValidRecoveryLocked(m)
-        case .unreadable:
-            serviceLog.notice("unreadable recovery marker: restoring System")
-            return fans.profile.hasFtstKey
+        case .unreadable: return prepareUnreadableRecoveryLocked()
         }
+    }
+
+    private func prepareUnreadableRecoveryLocked() -> Bool? {
+        guard fans.profile.hasFtstKey else {
+            serviceLog.notice("unreadable recovery marker without Ftst ownership evidence: leaving fans untouched")
+            marker.remove()
+            return nil
+        }
+        serviceLog.notice("unreadable Ftst recovery marker: restoring System")
+        return true
     }
 
     private func prepareValidRecoveryLocked(_ marker: RecoveryMarker) -> Bool {

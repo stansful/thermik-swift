@@ -39,6 +39,8 @@ import ThermikSMC
     }
 }
 
+private enum FanModeChangeOutcome { case applied, refused }
+
 @MainActor @Observable final class FanStore: TickConsumer {
     @ObservationIgnored let settings: SettingsStore
     @ObservationIgnored let sensors: SensorStore
@@ -120,6 +122,7 @@ import ThermikSMC
     @ObservationIgnored private var inWakeHold = false
     @ObservationIgnored private var sleepStartedAt: Date?
     @ObservationIgnored private var fanTestTask: Task<Void, Never>?
+    @ObservationIgnored var profileModeChangeWillBegin: () -> Void = {}
 
     init(settings: SettingsStore, sensors: SensorStore, system: SystemStore, helper: HelperManager, events: EventLogStore,
          router: AppRouter) {
@@ -613,18 +616,57 @@ import ThermikSMC
 
     // MARK: Commands (UI contract §2.9.4)
 
+    func prepareForHelperMaintenance() async {
+        cancelMaintenanceWork()
+        recordModeChange(.system, reason: .helperMaintenance)
+        resetForModeChange(.system)
+        updateMaxRevertDeadline()
+        setLastCommands(systemCommands)
+        coordinator.prepareForMaintenance()
+        refreshStatus()
+    }
+
+    private func cancelMaintenanceWork() {
+        wakeTask?.cancel()
+        wakeTask = nil
+        fanTestTask?.cancel()
+        fanTestTask = nil
+        isTestingFans = false
+        inWakeHold = false
+        sleepStartedAt = nil
+    }
+
     func setMode(_ newMode: FanMode, reason: FanModeChangeReason = .user) {
         changeMode(newMode, reason: reason)
     }
 
-    private func changeMode(_ newMode: FanMode, reason: FanModeChangeReason) {
-        guard newMode == .system || canControl else { refuseModeChange(newMode); return }
-        if newMode == mode, newMode != .system { repeatCurrentMode(newMode); return }
+    func validateProfileConfiguration(_ configuration: FanUserConfig) throws {
+        guard hasFans else { throw ProfileError.fanless }
+        guard configuration.mode != .system else { return }
+        if foreignControlActive { throw ProfileError.foreignController }
+        guard canControl else { throw ProfileError.fanControlUnavailable }
+    }
+
+    func applyProfileConfiguration(_ configuration: FanUserConfig) throws {
+        try validateProfileConfiguration(configuration)
+        let previous = settings.fans
+        settings.fans = configuration
+        profileModeChangeWillBegin()
+        guard changeMode(configuration.mode, reason: .profile) == .applied else {
+            settings.fans = previous; throw ProfileError.fanControlUnavailable
+        }
+    }
+
+    @discardableResult
+    private func changeMode(_ newMode: FanMode, reason: FanModeChangeReason) -> FanModeChangeOutcome {
+        guard newMode == .system || canControl else { refuseModeChange(newMode); return .refused }
+        if newMode == mode, newMode != .system { repeatCurrentMode(newMode); return .applied }
         recordModeChange(newMode, reason: reason)
         resetForModeChange(newMode)
         updateMaxRevertDeadline()
         applyMode(newMode, reason: reason)
         refreshStatus()
+        return .applied
     }
 
     private func refuseModeChange(_ newMode: FanMode) {

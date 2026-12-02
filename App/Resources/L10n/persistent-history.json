@@ -1,0 +1,15 @@
+{
+  "%@ of 100 MB": "%@ из 100 МБ",
+  "30 d": "30 дн.",
+  "7 d": "7 дн.",
+  "Could not delete saved temperature history. Try again.": "Не удалось удалить сохранённую историю температуры. Повторите попытку.",
+  "Delete": "Удалить",
+  "Delete Saved Temperature History…": "Удалить сохранённую историю температуры…",
+  "Delete saved temperature history?": "Удалить сохранённую историю температуры?",
+  "Deleted saved temperature history. Freed %@.": "Сохранённая история температуры удалена. Освобождено %@.",
+  "Disk usage": "Занято на диске",
+  "One-minute minimum, average and maximum per temperature series are kept for at most 30 days and 100 MB. Turning this off stops new writes but keeps saved data. Resetting settings does not delete it.": "Для каждого температурного ряда сохраняются минимум, среднее и максимум за минуту — не более 30 дней и 100 МБ. При выключении новые записи прекращаются, а сохранённые данные остаются. Сброс настроек не удаляет их.",
+  "Save temperature history on disk": "Сохранять историю температуры на диске",
+  "Temperature History": "История температуры",
+  "This permanently deletes the saved temperature history on this Mac. Live monitoring and CSV logs are not affected.": "Это необратимо удалит сохранённую историю температуры на этом Mac. Текущий мониторинг и журналы CSV не затрагиваются."
+}

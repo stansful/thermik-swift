@@ -1,4 +1,4 @@
-// SettingsPage.swift — Thermik (MIT). The Settings page of the main window: a strip of the ten tabs (icon over title,
+// SettingsPage.swift — Thermik (MIT). The Settings page of the main window: a strip of the eleven tabs (icon over title,
 // like the toolbar of the former Settings window) above the selected tab's content (SettingsRoot). The popover's gear,
 // ⌘, and thermik://settings links open this page.
 import SwiftUI
@@ -64,6 +64,7 @@ extension SettingsTab {
         case .menuBar: "menubar.rectangle"
         case .sensors: "thermometer.medium"
         case .fans: "fan"
+        case .profiles: ProfilesSettingsPresentation.tabSymbol
         case .alerts: "bell.badge"
         case .logging: "list.bullet.rectangle"
         case .appearance: "sparkles"
