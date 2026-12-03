@@ -23,9 +23,15 @@ mkdir -p build
 LOG="build/xcodebuild-$CONFIG.log"
 # The explicit destination avoids xcodebuild's "multiple matching destinations" warning (arm64 + x86_64 "My Mac").
 # The log goes to a file so a failing xcodebuild fails this script (a pipe into `tail` would hide its exit status).
+# Release is universal on every runner: destination selects the host, not the set of slices to compile.
+# Do not rely on Xcode's implicit ARCHS/ONLY_ACTIVE_ARCH defaults, which differ between build environments.
+case "$CONFIG" in
+    Release) set -- ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO ;;
+    Debug) set -- ;;
+esac
 if ! xcodebuild -project Thermik.xcodeproj -scheme Thermik -configuration "$CONFIG" \
         -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData \
-        THERMIK_DEBUGGABLE="$DEBUGGABLE" build >"$LOG" 2>&1; then
+        "$@" THERMIK_DEBUGGABLE="$DEBUGGABLE" build >"$LOG" 2>&1; then
     grep -E "error:" "$LOG" | sort -u >&2 || true
     tail -20 "$LOG" >&2
     echo "xcodebuild FAILED (full log: $LOG)" >&2

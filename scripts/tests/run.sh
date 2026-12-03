@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs the tests of the release scripts (scripts/tests/*_test.sh): scripts/lib/version.sh, scripts/make-release.sh,
+# Runs the tests of the build and release scripts (scripts/tests/*_test.sh): scripts/lib/build.sh architecture
+# arguments with a stub xcodebuild, scripts/lib/version.sh, scripts/make-release.sh,
 # scripts/build-release.sh (against a fake tree with stub build tools), .github/scripts/release-state.sh and
 # release-notes.sh, and the static checks of the workflows, in throwaway directories in TMPDIR. Never runs Xcode,
 # never writes into this repository. Needs bash 3.2+ and git; TEST_BASH=<bash> runs the tests and the scripts under
