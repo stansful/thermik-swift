@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Tests scripts/lib/build.sh with a failing xcodebuild stub: no Xcode, no repository writes.
 # The Release invocation must pin the universal architecture contract instead of relying on runner defaults.
+# check() evaluates single-quoted conditions on purpose: variables and commands run when the check executes.
+# shellcheck disable=SC2016
 set -u
 trap "" PIPE
 
